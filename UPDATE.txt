@@ -1,24 +1,26 @@
-Twofold Android 0.1.0-alpha.5 — camera usability update
+Twofold Android 0.1.0-alpha.6 — pairing recovery and diagnostics
 
-Install Twofold-0.1.0-alpha.5.apk over your existing Twofold app. Do not uninstall;
-the same signing key and package preserve pairing. versionCode is 4.
+Install Twofold-0.1.0-alpha.6.apk over the existing app; do not uninstall.
+The original signing key and package are retained. versionCode is 5.
 
-- Back/edge-swipe from review clears the unsent photos and starts a retake.
-  One-photo drafts retake one photo; pairs retake both. Your caption is kept.
-- Selfie live preview uses the platform mirror once, without an extra flip.
-- Save location tries the OS network provider and satellite GPS. Approximate
-  location permission works; precise permission additionally allows GPS.
-- The shutter captures immediately with whatever fresh location is available,
-  or without location if none is ready. The old no-GPS dialog is removed.
+- Pairing verifies the credential read back from the phone's encrypted vault
+  against /v1/me before reporting success. Failed verification retains a staged
+  invitation/token so a same-device retry can finish without a new invitation.
+- A 401 dialog offers Re-pair; Settings > Connection & privacy has Reconnect this
+  phone. Both keep queued uploads, current drafts, settings and ntfy registration.
+  Generate a fresh invitation for the same slot to recover an old pairing.
+- Queued photos cannot be sent under a different server or account slot during
+  recovery. Disconnect offers Reconnect while photos are waiting to upload.
+- With no queued uploads, Disconnect removes the local pairing even if the server
+  returns 401 or is unreachable. It reports when remote revocation was unconfirmed.
+- HTTP 401/403 errors identify the request and distinguish recognized Twofold
+  errors from unrecognized server/proxy responses. Arbitrary upstream bodies are
+  not displayed. A Pairing ID is a 12-character SHA-256 prefix, not the login token.
+- Alpha.5's Back-to-retake, single selfie-preview mirror and best-effort foreground
+  GPS/network location behavior are retained.
 
-GPS/network requests remain foreground-only, bounded, and optional. Your OS
-controls its network location service. On GrapheneOS, check Settings > Location >
-Location services > Network location if you want indoor positioning.
-
-Your alpha.4 Docker server, Compose, ntfy registration and Immich setup are
-compatible. No Docker rebuild, new API key or new invitation is required.
-For earlier server upgrade instructions, see docs/releases/UPDATE-alpha4.txt.
-
-The source ZIP includes Android alpha.5 plus the compatible unchanged alpha.4
-server. Tests and device acceptance limits are documented in docs/TESTING.md
-and BUILD-INFO.txt.
+Your alpha.4 Docker server, working Compose and Immich setup remain compatible.
+No Docker rebuild, database reset, new API key or girlfriend re-pairing is needed.
+The app adds no runtime dependency or permission. This update repairs recovery
+and improves diagnosis; it does not establish why your deployment rejected a login.
+See docs/PAIRING.md for safe troubleshooting and BUILD-INFO.txt for validation.

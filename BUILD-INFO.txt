@@ -1,60 +1,64 @@
-Twofold Android 0.1.0-alpha.5 — camera usability update
+Twofold Android 0.1.0-alpha.6 — pairing recovery and diagnostics
 Build date: 2026-11-24
-Package: org.twofold.app; versionCode: 4; min API 26; compile/target API 35.
-Release APK: Twofold-0.1.0-alpha.5.apk
-APK size: 228608 bytes
-APK SHA256: 4181f5596c18aff918d79c083d2b6b03834911bebde3577f7673f516f43612f8
+Package: org.twofold.app; versionCode: 5; min API 26; compile/target API 35.
+Release APK: Twofold-0.1.0-alpha.6.apk
+APK size: 232704 bytes
+APK SHA256: bb7f6aaa65824a4c40d335c58bfe980ab50328863e147e83dbf63e3b33c71ec8
 Signing certificate SHA256:
 b093f453e2c3ef6b5d410a5faf913eb28226083002ab6668594fb6c758a646f9
-The original signing key/package are retained. Install over the existing app,
-without uninstalling, to preserve pairing and ntfy configuration.
+Original signing key/package retained. Install over the existing app, without
+uninstalling, to preserve pairing and ntfy settings.
 
 Changes:
-- Review Back button and the Android 13+ committed Back gesture clear only the
-  current unsent photo(s) and open a retake in the same one/pair mode. Caption is
-  kept. Canceling the camera leaves an empty review; Back then returns to feed.
-- Removed the extra X reflection canceling Camera2's front TextureView mirror.
-  Live preview remains mirrored; saved JPEG pixels/orientation are not flipped.
-- Optional foreground network location plus GPS. Approximate permission works;
-  precise permission additionally enables GPS. Recent fixes are used immediately
-  and GPS may refine coarse network positioning. A fix expires after 2 minutes.
-- Shutter never waits for location or opens the old no-GPS confirmation dialog.
-  A missing fix gives a photo without location. Shutter controls are disabled
-  only after a ready camera actually accepts capture on its worker thread.
-- Provider/fix time/accuracy are recorded. Accuracy uses a valid EXIF rational;
-  absent altitude/speed are omitted instead of being fabricated as zero.
-
-Location remains optional. Requests run only while the camera is open and stop
-on a sufficiently accurate fix, shutter acceptance, pause, or 45-second timeout.
-The OS controls its network-location backend and satellite assistance. No GMS,
-FCM, background location permission or new runtime dependency is added.
+- Enrollment reads its staged credential back from the encrypted vault, verifies
+  /v1/me with it, then marks pairing successful. Verification failures remain
+  staged/unpaired and preserve the invitation/token for same-device retry.
+- Re-pair from a 401 dialog or Reconnect this phone in connection settings keeps
+  queued uploads, settings, drafts and ntfy registration. Queued photos cannot
+  switch server/account slot or be deleted by Disconnect.
+- With an empty outbox, explicit Disconnect clears the local pairing even after
+  a 401/network failure, and reports when remote revocation was unconfirmed.
+- Bounded auth-error parsing distinguishes recognized Twofold credential/invite
+  errors, share-to-reveal gating, and unrecognized server/proxy responses. Errors
+  show method/path and a SHA-256 prefix Pairing ID, never the bearer token or
+  arbitrary upstream response body. Requests identify Twofold in User-Agent.
+- All alpha.5 retake, selfie preview and foreground GPS/network location changes
+  are retained; see docs/releases/BUILD-INFO-alpha5.txt.
 
 Validation completed for this build:
-- 21 Robolectric API 35 tests passed: 12 experience tests and 9 camera regressions.
-  Includes committed gesture/legacy Back, pair/single retake, caption/outbox
-  preservation, approximate network fixes, GPS refinement, provider loss,
-  request timeout, pause/opt-out, no missing-fix dialog, stale/invalid location,
-  preview reflection geometry, metadata accuracy/provider and unchanged pixels.
-  Location tests use the OS-provider shadow; they do not simulate camera hardware.
-- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease
-  and lint passed. Lint: 27 warnings, 0 errors. Warnings include existing
-  SDK/dependency guidance, battery/orientation policy and hardcoded English.
-  Javac notes deprecated platform APIs and annotation scope warnings.
-- Signed APK v2/v3 signatures, original certificate, non-debuggable release,
-  version, expected permissions, and absence of fixture/FCM/GMS code verified.
-- Runtime/build dependencies remain pinned to the alpha.4 versions. Build uses
-  Amazon Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, SDK 35/build-tools 35.0.0.
-- Python server source is byte-for-byte unchanged from alpha.4. No Docker rebuild,
-  schema change, new API key or new invitation is required. Prior server/build
-  validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
+- 32 Robolectric API 35 tests passed: 10 pairing/diagnostic regressions, 13 UI/
+  experience tests, and 9 camera regressions. They cover saved-credential
+  verification, staged retries, failed vault readback, queue retention/binding,
+  local disconnect after 401, short hash diagnostics, error classification and
+  the visible Re-pair action, plus existing image/widget/reminder/camera checks.
+  Isolated vault/HTTP shadows do not validate physical Android Keystore or the
+  deployment's Cloudflare routing and access rules.
+- The native host fixture ran the real Api.java/Tokens.java against ephemeral
+  HTTPS: authenticated JSON, original multipart bytes, random tokens, HTTPS-only
+  addresses, refusal to follow credential-bearing redirects, and auth failures.
+- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease,
+  and lint passed. Lint: 29 warnings, 0 errors; existing SDK/dependency,
+  orientation/battery, English-string guidance plus synchronous preference writes
+  where durable account state is required. Javac notes deprecated platform APIs
+  and missing annotation-scope metadata. No new runtime dependency/permission.
+- Signed APK v2/v3 signatures, original certificate, versionCode 5, non-debuggable
+  release, expected permissions and absence of fixture/FCM/GMS code verified.
+- Toolchain: Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, API 35/build-tools
+  35.0.0. Runtime/build dependencies remain pinned to alpha.4 versions. Host-only
+  org.json 20250517 is not bundled. Source/archive excludes caches and secrets.
+- Server source is unchanged from alpha.4/alpha.5. No server rebuild, migration,
+  new API key, Compose change or re-pairing of the other phone is required.
+  Prior server validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
 
 Outstanding acceptance checks:
-- Physical Pixel/GrapheneOS and stock Android camera mirroring, Back gesture,
-  indoor network positioning and outdoor GPS, including denied/missing providers.
-- Hardware dual-camera capture/orientation, reboot/standby and battery measurements.
-- Android instrumentation APK builds; device assertions were not executed here.
+- Physical-phone encrypted vault roundtrip, reconnect after revocation, queued
+  uploads across recovery, and disconnect while offline/rejected.
+- Deployment-specific 401 root cause remains unconfirmed. Compare the phone's
+  Pairing ID with active server hashes and inspect proxy/origin routing as needed.
+- Hardware camera behavior, GrapheneOS and stock Android, standby ntfy/direct
+  delivery, system location backend behavior, reboot and battery measurements.
+- Instrumentation APK builds; device assertions were not executed here.
 
-The source archive contains corresponding Android alpha.5 and compatible server
-alpha.4 source, tests, build wrapper, license texts and public setup docs. It
-excludes build caches, local SDK settings, photos, live config and signing secrets.
-The published APK alone does not establish physical-phone camera behavior.
+Matching source ZIP contains Android alpha.6, compatible unchanged alpha.4 server,
+tests, build wrapper, license texts, setup and recovery docs. Private signing
+material, user photos, database, credentials and local SDK paths are excluded.

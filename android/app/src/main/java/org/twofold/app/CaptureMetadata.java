@@ -30,7 +30,7 @@ final class CaptureMetadata {
         exif.setAttribute(ExifInterface.TAG_SUBSEC_TIME_DIGITIZED,subsec);
         if(exif.getAttribute(ExifInterface.TAG_MAKE)==null)exif.setAttribute(ExifInterface.TAG_MAKE,Build.MANUFACTURER);
         if(exif.getAttribute(ExifInterface.TAG_MODEL)==null)exif.setAttribute(ExifInterface.TAG_MODEL,Build.MODEL);
-        exif.setAttribute(ExifInterface.TAG_SOFTWARE,"Twofold 0.1.0-alpha.5");
+        exif.setAttribute(ExifInterface.TAG_SOFTWARE,"Twofold 0.1.0-alpha.6");
         exif.setAttribute(ExifInterface.TAG_ARTIST,author);
         exif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION,"Twofold · "+author+" · "+(front?"front":"rear")+" camera");
         JSONObject context=new JSONObject().put("app","Twofold").put("capture_group",group)

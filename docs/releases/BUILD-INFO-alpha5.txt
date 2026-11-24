@@ -1,0 +1,60 @@
+Twofold Android 0.1.0-alpha.5 — camera usability update
+Build date: 2026-11-24
+Package: org.twofold.app; versionCode: 4; min API 26; compile/target API 35.
+Release APK: Twofold-0.1.0-alpha.5.apk
+APK size: 228608 bytes
+APK SHA256: 4181f5596c18aff918d79c083d2b6b03834911bebde3577f7673f516f43612f8
+Signing certificate SHA256:
+b093f453e2c3ef6b5d410a5faf913eb28226083002ab6668594fb6c758a646f9
+The original signing key/package are retained. Install over the existing app,
+without uninstalling, to preserve pairing and ntfy configuration.
+
+Changes:
+- Review Back button and the Android 13+ committed Back gesture clear only the
+  current unsent photo(s) and open a retake in the same one/pair mode. Caption is
+  kept. Canceling the camera leaves an empty review; Back then returns to feed.
+- Removed the extra X reflection canceling Camera2's front TextureView mirror.
+  Live preview remains mirrored; saved JPEG pixels/orientation are not flipped.
+- Optional foreground network location plus GPS. Approximate permission works;
+  precise permission additionally enables GPS. Recent fixes are used immediately
+  and GPS may refine coarse network positioning. A fix expires after 2 minutes.
+- Shutter never waits for location or opens the old no-GPS confirmation dialog.
+  A missing fix gives a photo without location. Shutter controls are disabled
+  only after a ready camera actually accepts capture on its worker thread.
+- Provider/fix time/accuracy are recorded. Accuracy uses a valid EXIF rational;
+  absent altitude/speed are omitted instead of being fabricated as zero.
+
+Location remains optional. Requests run only while the camera is open and stop
+on a sufficiently accurate fix, shutter acceptance, pause, or 45-second timeout.
+The OS controls its network-location backend and satellite assistance. No GMS,
+FCM, background location permission or new runtime dependency is added.
+
+Validation completed for this build:
+- 21 Robolectric API 35 tests passed: 12 experience tests and 9 camera regressions.
+  Includes committed gesture/legacy Back, pair/single retake, caption/outbox
+  preservation, approximate network fixes, GPS refinement, provider loss,
+  request timeout, pause/opt-out, no missing-fix dialog, stale/invalid location,
+  preview reflection geometry, metadata accuracy/provider and unchanged pixels.
+  Location tests use the OS-provider shadow; they do not simulate camera hardware.
+- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease
+  and lint passed. Lint: 27 warnings, 0 errors. Warnings include existing
+  SDK/dependency guidance, battery/orientation policy and hardcoded English.
+  Javac notes deprecated platform APIs and annotation scope warnings.
+- Signed APK v2/v3 signatures, original certificate, non-debuggable release,
+  version, expected permissions, and absence of fixture/FCM/GMS code verified.
+- Runtime/build dependencies remain pinned to the alpha.4 versions. Build uses
+  Amazon Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, SDK 35/build-tools 35.0.0.
+- Python server source is byte-for-byte unchanged from alpha.4. No Docker rebuild,
+  schema change, new API key or new invitation is required. Prior server/build
+  validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
+
+Outstanding acceptance checks:
+- Physical Pixel/GrapheneOS and stock Android camera mirroring, Back gesture,
+  indoor network positioning and outdoor GPS, including denied/missing providers.
+- Hardware dual-camera capture/orientation, reboot/standby and battery measurements.
+- Android instrumentation APK builds; device assertions were not executed here.
+
+The source archive contains corresponding Android alpha.5 and compatible server
+alpha.4 source, tests, build wrapper, license texts and public setup docs. It
+excludes build caches, local SDK settings, photos, live config and signing secrets.
+The published APK alone does not establish physical-phone camera behavior.

@@ -136,6 +136,14 @@ public class ExperienceTest {
         assertFalse(a.exists());ShadowActivity.IntentForResult launch=Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();assertEquals(102,launch.requestCode);assertFalse(launch.intent.getBooleanExtra("dual",true));
     }
     private View find(View root,String text){if(root instanceof TextView&&text.contentEquals(((TextView)root).getText()))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=find(((ViewGroup)root).getChildAt(i),text);if(found!=null)return found;}return null;}
+    @Test public void rejectedLoginOffersRepairAndSafeDiagnostic()throws Exception{
+        controller=Robolectric.buildActivity(MainActivity.class).setup();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(controller.get(),"error",org.robolectric.util.ReflectionHelpers.ClassParameter.from(Exception.class,new Api.Failure(401,"Twofold rejected this phone’s credential (HTTP 401).")));
+        AlertDialog dialog=(AlertDialog)ShadowAlertDialog.getLatestDialog();assertNotNull(dialog);
+        assertEquals("Re-pair",dialog.getButton(AlertDialog.BUTTON_NEUTRAL).getText().toString());
+        String message=((TextView)dialog.findViewById(android.R.id.message)).getText().toString();
+        assertTrue(message.contains("Pairing ID: "+Pairing.fingerprint(context)));assertFalse(message.contains("fixture-only"));
+    }
     private View described(View root,String text){if(text.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=described(((ViewGroup)root).getChildAt(i),text);if(found!=null)return found;}return null;}
     private void render(String name)throws Exception{
         View decor=controller.get().getWindow().getDecorView();float density=context.getResources().getDisplayMetrics().density;int width=Math.round(393*density),height=Math.round(851*density);decor.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));decor.layout(0,0,width,height);

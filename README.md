@@ -4,10 +4,12 @@ A small, self-hosted Android photo app for two people. Send a photo or two-photo
 set and see your partner's latest moment on your home screen. Immich holds your
 permanent album; Twofold normally retains only the latest set per person.
 
-**Android 0.1.0-alpha.5** fixes Back-to-retake navigation, keeps the selfie preview
-mirrored, and adds foreground network location alongside GPS. Capture works
-immediately even when no location fix is available. The existing alpha.4 Docker
-server stays compatible and does not need rebuilding for this app update.
+**Android 0.1.0-alpha.6** verifies the saved login before reporting pairing
+success and lets you recover from an expired/rejected pairing without deleting
+unsent moments. A short Pairing ID helps diagnose HTTP 401 errors without sharing
+your credential. The alpha.5 camera, gesture and location changes are included.
+The existing alpha.4 Docker server stays compatible; no rebuild is required.
+The cause of a particular deployment's HTTP 401 still needs verification.
 Real-phone camera behavior and battery use still need acceptance testing.
 Random daily BeReal prompts are not implemented; send a moment whenever you want.
 
@@ -30,13 +32,14 @@ Random daily BeReal prompts are not implemented; send a moment whenever you want
 - AGPL-3.0-or-later, FOSS dependencies, no analytics, FCM, advertising SDKs,
   background location tracking, or Google Play services dependency.
 
-Read [privacy details](docs/PRIVACY.md) and [testing notes](docs/TESTING.md).
+Read [privacy details](docs/PRIVACY.md), [testing notes](docs/TESTING.md),
+and [pairing recovery](docs/PAIRING.md).
 
 ## Downloads
 
-- [Android APK — 0.1.0-alpha.5](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.5.apk)
+- [Android APK — 0.1.0-alpha.6](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.6.apk)
 - [Docker server update ZIP — 0.1.0-alpha.4](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-server-0.1.0-alpha.4.zip)
-- [Full source ZIP — 0.1.0-alpha.5](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.5-source.zip)
+- [Full source ZIP — 0.1.0-alpha.6](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.6-source.zip)
 
 Checksums are in [downloads/SHA256SUMS](downloads/SHA256SUMS). Install the APK over
 the existing app to keep pairing. The server update leaves your working

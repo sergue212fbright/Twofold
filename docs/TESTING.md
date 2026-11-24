@@ -43,7 +43,7 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease lint
 ```
 
-Twenty-one Robolectric API 35 Android framework tests run production View, bitmap,
+Thirty-two Robolectric API 35 Android framework tests run production View, bitmap,
 EXIF, queue, notification and RemoteViews code with native graphics. They check
 all inset corners/main selection, pixel colors/aspect, unchanged originals,
 layout persistence, separate locked caches, reminders/opt-out/queue suppression,
@@ -151,3 +151,23 @@ fix, precise GPS outdoors, approximate-only permission, denied location, airplan
 mode, disabled providers and a cold GPS start. A photo should always capture once
 the camera is ready. Confirm camera/location indicators stop on pause. No server
 update is needed; verify ntfy, pairing, widget and Immich still work unchanged.
+
+
+## Alpha.6 pairing recovery
+
+Framework regressions verify the actual saved credential is used for /v1/me,
+failed verification remains unpaired and retries the same staged token, a corrupt
+vault readback is rejected, reconnect keeps queued bytes and ntfy settings,
+queued moments cannot switch server/slot or be disconnected, and local disconnect
+succeeds when remote revocation returns 401. Diagnostics tests check the short
+hash, known Twofold versus proxy/gate responses, and the visible Re-pair action.
+These use isolated vault/HTTP shadows and do not establish hardware Keystore or
+Cloudflare configuration. The native host HTTPS fixture separately runs the real
+Api.java transport. No test credentials or test trust hooks enter the release APK.
+
+On a phone, install over the existing app and test a valid refresh. Revoke a
+throwaway test pairing, refresh, use Re-pair, and verify a new invitation works.
+Queue a synthetic moment offline first and verify it survives reconnect and only
+uploads to its original slot/server. Test both reachable and unreachable remote
+disconnect with an empty outbox. Compare the Pairing ID with the read-only query
+in PAIRING.md. Do not revoke a partner's working slot for a test.

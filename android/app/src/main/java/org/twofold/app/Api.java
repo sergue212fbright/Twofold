@@ -27,6 +27,7 @@ public final class Api {
         c.setRequestProperty("Cache-Control", "no-store");
         c.setConnectTimeout(20000); c.setReadTimeout(45000);
         c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("User-Agent", "Twofold/0.1.0-alpha.6 (Android)");
         if (credential != null && !credential.isEmpty()) c.setRequestProperty(authHeader, credential);
         return c;
     }
@@ -47,7 +48,15 @@ public final class Api {
         int status = c.getResponseCode();
         if (status < 200 || status >= 300) {
             String message = "Server returned HTTP " + status + ".";
-            if (status == 401 || status == 403) message = "Access denied (HTTP " + status + "). Check this phone’s pairing.";
+            if (status == 401 || status == 403) {
+                String reason="";
+                try{InputStream error=c.getErrorStream();if(error!=null)reason=new JSONObject(new String(read(error,8192),StandardCharsets.UTF_8)).optString("error");}catch(Exception ignored){}
+                if(status==401&&"Pair this phone again with a fresh invitation.".equals(reason))message="Twofold rejected this phone’s credential (HTTP 401).";
+                else if(status==401&&"Invitation is invalid, expired, or already used.".equals(reason))message="The invitation is invalid, expired, or already used (HTTP 401).";
+                else if(status==403&&"Share a moment in this round to reveal this photo.".equals(reason))message="Share your moment to reveal this photo (HTTP 403).";
+                else message="The server or proxy rejected this request (HTTP "+status+").";
+                message+="\nRequest: "+c.getRequestMethod()+" "+c.getURL().getPath();
+            }
             if (status == 409) message = "Setup conflict. Check your invitation or retry shortly.";
             if (status >= 300 && status < 400) message = "Use the final HTTPS address; redirects are disabled to protect credentials.";
             throw new Failure(status, message);

@@ -1,0 +1,24 @@
+Twofold Android 0.1.0-alpha.5 — camera usability update
+
+Install Twofold-0.1.0-alpha.5.apk over your existing Twofold app. Do not uninstall;
+the same signing key and package preserve pairing. versionCode is 4.
+
+- Back/edge-swipe from review clears the unsent photos and starts a retake.
+  One-photo drafts retake one photo; pairs retake both. Your caption is kept.
+- Selfie live preview uses the platform mirror once, without an extra flip.
+- Save location tries the OS network provider and satellite GPS. Approximate
+  location permission works; precise permission additionally allows GPS.
+- The shutter captures immediately with whatever fresh location is available,
+  or without location if none is ready. The old no-GPS dialog is removed.
+
+GPS/network requests remain foreground-only, bounded, and optional. Your OS
+controls its network location service. On GrapheneOS, check Settings > Location >
+Location services > Network location if you want indoor positioning.
+
+Your alpha.4 Docker server, Compose, ntfy registration and Immich setup are
+compatible. No Docker rebuild, new API key or new invitation is required.
+For earlier server upgrade instructions, see docs/releases/UPDATE-alpha4.txt.
+
+The source ZIP includes Android alpha.5 plus the compatible unchanged alpha.4
+server. Tests and device acceptance limits are documented in docs/TESTING.md
+and BUILD-INFO.txt.
