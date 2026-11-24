@@ -1,84 +1,60 @@
-Twofold 0.1.0-alpha.4 — shared rounds, simpler UI, reminders and optional ntfy
-Build date: 2026-10-24 UTC
-Package: org.twofold.app
-versionCode: 3; Android minimum API 26; compile/target API 35
-Release APK: Twofold-0.1.0-alpha.4.apk
-Release APK size: 228608 bytes
-APK SHA-256: 407cf94d93fc6579a9d2daae7cf5446e6cc582fba89ca55021bcead055ca20c9
-Signing certificate SHA-256:
+Twofold Android 0.1.0-alpha.5 — camera usability update
+Build date: 2026-11-24
+Package: org.twofold.app; versionCode: 4; min API 26; compile/target API 35.
+Release APK: Twofold-0.1.0-alpha.5.apk
+APK size: 228608 bytes
+APK SHA256: 4181f5596c18aff918d79c083d2b6b03834911bebde3577f7673f516f43612f8
+Signing certificate SHA256:
 b093f453e2c3ef6b5d410a5faf913eb28226083002ab6668594fb6c758a646f9
-The signing identity matches the previous supplied alpha APKs. Install over the
-existing app on both phones, without uninstalling, to preserve pairing.
+The original signing key/package are retained. Install over the existing app,
+without uninstalling, to preserve pairing and ntfy configuration.
 
-Original delivered source-tree SHA-256 (relative path + NUL + file SHA-256 bytes, sorted path order;
-excludes BUILD-INFO.txt, build outputs, caches, local.properties, data and secrets):
-603e659d9d7fa0545178dc20fe1d1a1d56dbe571d0fafce241239a4ff60305ee
-The public repository generalizes deployment examples and adds download links;
-its documentation/archive bytes therefore differ from that original tree.
-The Android and Python application source and the signed APK are unchanged.
+Changes:
+- Review Back button and the Android 13+ committed Back gesture clear only the
+  current unsent photo(s) and open a retake in the same one/pair mode. Caption is
+  kept. Canceling the camera leaves an empty review; Back then returns to feed.
+- Removed the extra X reflection canceling Camera2's front TextureView mirror.
+  Live preview remains mirrored; saved JPEG pixels/orientation are not flipped.
+- Optional foreground network location plus GPS. Approximate permission works;
+  precise permission additionally enables GPS. Recent fixes are used immediately
+  and GPS may refine coarse network positioning. A fix expires after 2 minutes.
+- Shutter never waits for location or opens the old no-GPS confirmation dialog.
+  A missing fix gives a photo without location. Shutter controls are disabled
+  only after a ready camera actually accepts capture on its worker thread.
+- Provider/fix time/accuracy are recorded. Accuracy uses a valid EXIF rational;
+  absent altitude/speed are omitted instead of being fabricated as zero.
 
-Build tools: JDK 17, Gradle 8.13, Android Gradle Plugin 8.13.2,
-Android SDK platform 35, build-tools 35.0.0.
-Android runtime: AndroidX ExifInterface 1.4.2 and UnifiedPush connector 3.3.5,
-with FOSS transitive dependencies listed in NOTICE. No FCM/Play services SDK.
-Python image: python:3.13-slim; requirements pinned in server/requirements.txt.
+Location remains optional. Requests run only while the camera is open and stop
+on a sufficiently accurate fix, shutter acceptance, pause, or 45-second timeout.
+The OS controls its network-location backend and satellite assistance. No GMS,
+FCM, background location permission or new runtime dependency is added.
 
-Completed checks:
-- 32 Python server tests passed. TLS Immich fixture: byte-identical original
-  metadata, XMP, album membership, retry/retention, auth, SSE and backups.
-- Shared rounds: server-side media/history redaction, blurred previews,
-  simultaneous upload, retake/idempotence, restart/pruning and legacy migration.
-- ntfy TLS fixture: real RFC 8291 encryption/decryption, endpoint allowlist,
-  verified challenge, own-device auth, failed publication retry and revocation.
-- 10 Robolectric API 35 tests passed using native graphics and Android framework
-  code: layout/corners, original bytes, outbox, notification deduplication,
-  follow-up/opt-outs, encrypted callback filtering/backoff, widget clearing,
-  home/review controls and rendered-screen inspection. A test-only Vault shadow
-  supplies fixture credentials; hardware Keystore is not tested by Robolectric.
-- Native Java host checks passed for tokens, HTTPS-only URLs, JSON, multipart,
-  authentication errors and redirect rejection.
-- assembleDebug, assembleDebugAndroidTest, assembleRelease and lint passed.
-  Lint reports 0 errors and 27 warnings (SDK/dependency versions, battery-policy
-  prompt, orientation, hardcoded English, unused resources/API guidance).
-  Build reports deprecated Android/Gradle API usage. No warning is a device pass.
-- Signed release verified with APK v2/v3 signatures and original certificate;
-  non-debuggable, expected version, no microphone/background location permission,
-  no FCM/Play-services code or test credential strings in release DEX.
-- Generic and NAS reference Compose validated against the official Compose schema.
-  The public NAS reference preserves the deployment structure and uses an
-  example address, with an optional initially empty TWOFOLD_NTFY_URL setting.
-- All Python source parsed; release archives checked for expected content and
-  exclusions. Dockerfile retains UID 10001 import and source-permission checks.
+Validation completed for this build:
+- 21 Robolectric API 35 tests passed: 12 experience tests and 9 camera regressions.
+  Includes committed gesture/legacy Back, pair/single retake, caption/outbox
+  preservation, approximate network fixes, GPS refinement, provider loss,
+  request timeout, pause/opt-out, no missing-fix dialog, stale/invalid location,
+  preview reflection geometry, metadata accuracy/provider and unchanged pixels.
+  Location tests use the OS-provider shadow; they do not simulate camera hardware.
+- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease
+  and lint passed. Lint: 27 warnings, 0 errors. Warnings include existing
+  SDK/dependency guidance, battery/orientation policy and hardcoded English.
+  Javac notes deprecated platform APIs and annotation scope warnings.
+- Signed APK v2/v3 signatures, original certificate, non-debuggable release,
+  version, expected permissions, and absence of fixture/FCM/GMS code verified.
+- Runtime/build dependencies remain pinned to the alpha.4 versions. Build uses
+  Amazon Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, SDK 35/build-tools 35.0.0.
+- Python server source is byte-for-byte unchanged from alpha.4. No Docker rebuild,
+  schema change, new API key or new invitation is required. Prior server/build
+  validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
 
-Not completed in this environment:
-- Actual ntfy Android distributor IPC / background delivery on physical phones.
-- Physical GrapheneOS/stock Android camera, GPS, orientation and concurrency.
-- Overnight standby, reboot/vendor policy or measured battery use.
-- Android instrumentation runner: test APK builds, but the AOSP emulator did not
-  boot during the earlier bounded attempt. Its device assertions did not run.
-- Docker execution (no daemon here) or this update against the live NAS/Immich.
-  An earlier server version was confirmed working by the user on that NAS.
+Outstanding acceptance checks:
+- Physical Pixel/GrapheneOS and stock Android camera mirroring, Back gesture,
+  indoor network positioning and outdoor GPS, including denied/missing providers.
+- Hardware dual-camera capture/orientation, reboot/standby and battery measurements.
+- Android instrumentation APK builds; device assertions were not executed here.
 
-Behavior and limits:
-- Share-to-reveal is an optional shared interaction rule. Trusted server/admin
-  and Immich access remain outside it. Blurred previews reveal coarse colors.
-- Incoming turn reminder + at most one optional inexact follow-up around one hour.
-  Android may delay work. No random daily prompt, exact alarm or battery benchmark.
-- ntfy is optional per phone. It carries encrypted generic sync hints/challenges;
-  photos and metadata travel directly over Twofold HTTPS. Periodic recovery stays.
-- Database changes are additive at startup. Take a stopped-service backup/snapshot
-  before upgrading. Retention remains latest sets plus pending Immich uploads;
-  small receipt and round records remain for retry/unlock correctness.
-- Raw originals/full metadata behavior is retained. GPS starts off. Actual camera
-  fields depend on the hardware. Concurrent mode does not guarantee synchronized
-  exposures. Missing or previously stripped metadata cannot be reconstructed.
-- Both raw JPEGs stay separate; chosen main/inset layout is stored in JSON/XMP and
-  used for the app/widget preview. Immich displays only supported metadata fields.
-
-Read UPDATE.txt, NTFY-SETUP.txt, README.md, docs/PRIVACY.md and docs/TESTING.md.
-Source excludes API keys, retained photos, signing secrets, SDK paths and caches.
-Keep the existing separate private signing backup for future updates.
-
-Deployment feedback, 2026-10-24: the maintainer confirmed ntfy registration and
-photo notifications working on the self-hosted installation. This is user-reported
-acceptance feedback; it does not replace the outstanding camera/standby/battery tests.
+The source archive contains corresponding Android alpha.5 and compatible server
+alpha.4 source, tests, build wrapper, license texts and public setup docs. It
+excludes build caches, local SDK settings, photos, live config and signing secrets.
+The published APK alone does not establish physical-phone camera behavior.

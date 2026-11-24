@@ -49,14 +49,28 @@ MakerNote from newly sent moments. That mode also replaces EXIF UserComment with
 a random moment identifier. Original pixels are not recompressed in either mode.
 
 Native camera geotagging is optional and off initially. Turning it on requests
-precise foreground location. Twofold uses Android's GPS provider while its camera
-screen is open, stops after a fresh fix or a 45-second search, and can reuse a fix
-up to two minutes old. An expired fix is refreshed only while that screen remains
-open. Closing/pausing the camera stops location requests. No background location
-permission, Google Play services library, network-location-provider request, or
-custom geocoding service is used. Your OS still controls satellite assistance.
-Without a fix, you can wait or explicitly capture without GPS. GPS coordinates,
-accuracy and fix time are embedded in tagged JPEGs and shared with the photos.
+foreground location; approximate permission is accepted for network positioning,
+and precise permission additionally permits satellite GPS. While the camera
+screen is open, Twofold queries the OS network and GPS providers, uses a recent
+fix when available, and allows GPS to improve a coarse network estimate. Requests
+stop after a sufficiently accurate fix, at shutter acceptance, when the screen
+pauses, or after a bounded 45-second search. Fixes expire after two minutes and
+are refreshed only while this screen remains open. Missing providers, permission
+denial and missing fixes never prevent taking a photo.
+
+No background location permission, Google Play services SDK or application-level
+location lookup service is added. The OS network provider may contact its own
+configured backend using Wi-Fi/cellular observations. This depends on the OS and
+its location settings. On GrapheneOS this is optional and can use its proxy to
+Apple's network-location service. Twofold does not receive or upload raw nearby
+Wi-Fi/cell scans. Satellite assistance remains controlled by the OS. Fix provider,
+coordinates, accuracy and fix time are saved with tagged photos and shared with
+your partner, your server and Immich. Disable Save location to opt out.
+
+Back from photo review deletes only the current unsent camera/import draft and
+opens a retake; it retains the caption. It never deletes queued or sent moments.
+Canceling the retake leaves an empty review. Normal flash-storage deletion is
+not secure erase. Live selfie preview mirroring does not modify the stored JPEG.
 
 The optional `ACCESS_MEDIA_LOCATION` permission separately reads saved GPS from
 existing photos selected through the system picker. It does not enable live

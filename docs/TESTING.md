@@ -43,7 +43,7 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease lint
 ```
 
-Ten Robolectric API 35 Android framework tests run production View, bitmap,
+Twenty-one Robolectric API 35 Android framework tests run production View, bitmap,
 EXIF, queue, notification and RemoteViews code with native graphics. They check
 all inset corners/main selection, pixel colors/aspect, unchanged originals,
 layout persistence, separate locked caches, reminders/opt-out/queue suppression,
@@ -101,7 +101,7 @@ For this camera/metadata update:
 - GPS starts off. Enable it, grant precise location, wait for a fix outdoors,
   then check map position, accuracy, fix time and stopped location requests.
   Deny/choose approximate permission, disable device location, and capture
-  without a fix only through the explicit no-GPS choice. Close the screen and
+  without a fix immediately, without a confirmation dialog. Close the screen and
   verify there are no continuing camera/location requests.
 - Check Immich's camera/ISO/exposure, original date with timezone, verified user
   in the description, front/rear tags, and separate original JPEGs.
@@ -131,3 +131,23 @@ For the alpha.4 interface, rounds and ntfy update:
   because the push provider is down. Periodic checks should recover state.
 - Check behavior under your Cloudflared/proxy setup and ntfy access rules. The
   included TLS publisher fixture is not an end-to-end ntfy Android acceptance test.
+
+
+## Alpha.5 camera regressions
+
+Run `./gradlew testDebugUnitTest assembleDebug assembleRelease lint` in android/.
+Additional framework tests cover the registered gesture callback and legacy Back
+retaking one/pair drafts, retaining captions and queued photos, network location
+with approximate permission, GPS refinement, provider loss, request timeout and
+pause/opt-out cleanup, no missing-fix capture dialog, stale/invalid fixes, avoiding
+a second preview reflection, and network provider/accuracy metadata with identical
+JPEG pixels. No camera device is simulated by the location tests: the shutter
+policy and provider lifecycle run, but real hardware capture still needs a phone.
+
+On both phones, capture a pair, swipe Back from review, and verify a fresh capture
+starts. Cancel it and go back to the feed. Verify selfie preview moves like a
+mirror, while saved original orientation is unchanged. Test an indoor network
+fix, precise GPS outdoors, approximate-only permission, denied location, airplane
+mode, disabled providers and a cold GPS start. A photo should always capture once
+the camera is ready. Confirm camera/location indicators stop on pause. No server
+update is needed; verify ntfy, pairing, widget and Immich still work unchanged.

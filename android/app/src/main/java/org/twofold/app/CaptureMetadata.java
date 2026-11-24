@@ -30,7 +30,7 @@ final class CaptureMetadata {
         exif.setAttribute(ExifInterface.TAG_SUBSEC_TIME_DIGITIZED,subsec);
         if(exif.getAttribute(ExifInterface.TAG_MAKE)==null)exif.setAttribute(ExifInterface.TAG_MAKE,Build.MANUFACTURER);
         if(exif.getAttribute(ExifInterface.TAG_MODEL)==null)exif.setAttribute(ExifInterface.TAG_MODEL,Build.MODEL);
-        exif.setAttribute(ExifInterface.TAG_SOFTWARE,"Twofold 0.1.0-alpha.4");
+        exif.setAttribute(ExifInterface.TAG_SOFTWARE,"Twofold 0.1.0-alpha.5");
         exif.setAttribute(ExifInterface.TAG_ARTIST,author);
         exif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION,"Twofold · "+author+" · "+(front?"front":"rear")+" camera");
         JSONObject context=new JSONObject().put("app","Twofold").put("capture_group",group)
@@ -51,9 +51,17 @@ final class CaptureMetadata {
         }
         if(location!=null){
             exif.setGpsInfo(location);
-            if(location.hasAccuracy())exif.setAttribute(ExifInterface.TAG_GPS_H_POSITIONING_ERROR,Float.toString(location.getAccuracy()));
+            // Network estimates often have neither altitude nor speed. Do not save fabricated zeroes.
+            if(!location.hasAltitude()){exif.setAttribute(ExifInterface.TAG_GPS_ALTITUDE,null);exif.setAttribute(ExifInterface.TAG_GPS_ALTITUDE_REF,null);}
+            if(!location.hasSpeed()){exif.setAttribute(ExifInterface.TAG_GPS_SPEED,null);exif.setAttribute(ExifInterface.TAG_GPS_SPEED_REF,null);}
+            if(location.hasAccuracy()&&Float.isFinite(location.getAccuracy())&&location.getAccuracy()>=0){
+                double accuracy=location.getAccuracy();long denominator=accuracy<=4_000_000?1000:1;
+                long numerator=Math.round(accuracy*denominator);
+                if(numerator<=0xffffffffL)exif.setAttribute(ExifInterface.TAG_GPS_H_POSITIONING_ERROR,numerator+"/"+denominator);
+            }
             context.put("location_accuracy_m",location.hasAccuracy()?location.getAccuracy():JSONObject.NULL)
-                .put("location_fix_at",Instant.ofEpochMilli(location.getTime()).toString());
+                .put("location_fix_at",Instant.ofEpochMilli(location.getTime()).toString())
+                .put("location_provider",location.getProvider()==null?JSONObject.NULL:location.getProvider());
         }
         // EXIF UserComment's ASCII form remains readable by other metadata tools.
         StringBuilder ascii=new StringBuilder();

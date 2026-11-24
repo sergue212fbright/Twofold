@@ -4,11 +4,11 @@ A small, self-hosted Android photo app for two people. Send a photo or two-photo
 set and see your partner's latest moment on your home screen. Immich holds your
 permanent album; Twofold normally retains only the latest set per person.
 
-**0.1.0-alpha.4** adds a simpler photo-first interface, shared rounds, reminders,
-and optional encrypted ntfy delivery. It includes a native Android app, Docker
-service, and automatic server-to-Immich archival. This remains an alpha release.
-Real-phone camera behavior, standby delivery, and battery usage need testing.
-Docker execution and your installed Immich version need deployment checks.
+**Android 0.1.0-alpha.5** fixes Back-to-retake navigation, keeps the selfie preview
+mirrored, and adds foreground network location alongside GPS. Capture works
+immediately even when no location fix is available. The existing alpha.4 Docker
+server stays compatible and does not need rebuilding for this app update.
+Real-phone camera behavior and battery use still need acceptance testing.
 Random daily BeReal prompts are not implemented; send a moment whenever you want.
 
 ## Included
@@ -34,13 +34,13 @@ Read [privacy details](docs/PRIVACY.md) and [testing notes](docs/TESTING.md).
 
 ## Downloads
 
-- [Android APK — 0.1.0-alpha.4](https://github.com/0fEfF2Dto4KoNAVZu8cb5/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.4.apk)
-- [Docker server update ZIP — 0.1.0-alpha.4](https://github.com/0fEfF2Dto4KoNAVZu8cb5/Twofold/raw/refs/heads/main/downloads/Twofold-server-0.1.0-alpha.4.zip)
-- [Full source ZIP — 0.1.0-alpha.4](https://github.com/0fEfF2Dto4KoNAVZu8cb5/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.4-source.zip)
+- [Android APK — 0.1.0-alpha.5](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.5.apk)
+- [Docker server update ZIP — 0.1.0-alpha.4](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-server-0.1.0-alpha.4.zip)
+- [Full source ZIP — 0.1.0-alpha.5](https://github.com/sergue212fbright/Twofold/raw/refs/heads/main/downloads/Twofold-0.1.0-alpha.5-source.zip)
 
 Checksums are in [downloads/SHA256SUMS](downloads/SHA256SUMS). Install the APK over
 the existing app to keep pairing. The server update leaves your working
-`compose.yaml`, data and Immich key in place; read [UPDATE.txt](UPDATE.txt).
+`compose.yaml`, data and Immich key in place; read the [server upgrade instructions](docs/releases/UPDATE-alpha4.txt).
 
 For a fresh installation, use the generic `compose.yaml` and `.env.example` below.
 For TrueNAS, `compose.twofold-truenas-alpha4.yaml` is a reference example using
@@ -220,14 +220,31 @@ proprietary camera processing and every vendor MakerNote field are not guarantee
 The camera closes whenever its screen pauses. Image quality, orientation and
 concurrent support still require testing on each real phone.
 
-**GPS is optional and starts off.** Enable the camera's location switch and grant
-precise location to add satellite GPS coordinates, fix time and accuracy. Twofold
-requests the Android GPS provider only while its camera screen is open, stops
-after a fresh fix, and limits a search to 45 seconds. It can reuse a GPS fix up
-to two minutes old; it refreshes an old fix only while that screen remains open.
-It does not request the network location provider or background location access.
-Android's satellite assistance behavior remains controlled by your OS settings.
-If GPS is unavailable, the camera asks before capturing without location.
+**Location is optional and starts off.** Enable **Save location** on the camera
+screen. Twofold tries the system network location provider and, with precise
+permission, satellite GPS while the camera is open. Approximate permission works
+with network location. It uses a recent fix when available, lets GPS improve a
+coarse network fix, and stops active requests after a sufficiently accurate fix,
+at shutter acceptance, on pause, or after a 45-second search. A fix expires after
+two minutes and is refreshed only while this screen stays open.
+
+The shutter never waits for a fix or shows a "Take without GPS" confirmation.
+If neither provider is ready, the photo is taken without location. The metadata
+records the fix provider, time and accuracy when available. Twofold adds no
+Google Play services dependency and calls no external location API directly;
+your OS controls its network-location backend and satellite assistance.
+
+On GrapheneOS, enable a provider at **Settings → Location → Location services →
+Network location** if you want indoor positioning. GrapheneOS offers its proxy
+to Apple's service. Wi-Fi or Wi-Fi scanning improves network positioning; the
+phone's own OS settings control that. See the
+[GrapheneOS network-location guide](https://grapheneos.org/usage#network-location).
+
+From photo review, an edge-swipe Back or the Back button now deletes the unsent
+photo(s) and starts a retake of the same one- or two-photo mode. Your caption is
+kept. Canceling that camera returns to an empty review, from which Back exits to
+the feed. Queued and already sent moments are unaffected. The selfie **live
+preview** uses Camera2's normal mirrored view; the saved JPEG is not flipped.
 
 **Full metadata is enabled by default in this update.** After camera tagging, or
 when choosing an existing JPEG, original bytes are copied unchanged through the

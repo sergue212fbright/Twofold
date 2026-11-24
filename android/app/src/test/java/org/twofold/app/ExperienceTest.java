@@ -117,6 +117,24 @@ public class ExperienceTest {
         assertTrue(((TextView)widget.findViewById(R.id.widget_empty)).getText().toString().contains("Your turn"));
         assertEquals(ImageView.ScaleType.FIT_CENTER,image.getScaleType());
     }
+    @Test public void gestureBackRetakesPairWithoutTouchingQueuedPhotos()throws Exception{
+        File a=photo("back-rear.jpg",Color.RED,240,320),b=photo("back-front.jpg",Color.BLUE,240,320);
+        File queued=new File(SyncEngine.queueRoot(context),UUID.randomUUID().toString());assertTrue(queued.mkdir());File delivered=new File(queued,"photo1");Files.write(delivered.toPath(),new byte[]{1,2,3});
+        Bundle state=new Bundle();state.putString("page","review");state.putString("first",a.getPath());state.putString("second",b.getPath());state.putString("caption","Keep this note");
+        controller=Robolectric.buildActivity(MainActivity.class).create(state).start().resume().visible();MainActivity activity=controller.get();
+        Object modern=org.robolectric.util.ReflectionHelpers.getField(activity,"modernBack");assertTrue(org.robolectric.util.ReflectionHelpers.<Boolean>getField(modern,"enabled"));
+        android.window.OnBackInvokedCallback callback=org.robolectric.util.ReflectionHelpers.getField(modern,"callback");callback.onBackInvoked();
+        assertFalse(a.exists());assertFalse(b.exists());assertTrue(delivered.isFile());assertEquals("Keep this note",org.robolectric.util.ReflectionHelpers.getField(activity,"draftCaption"));
+        ShadowActivity.IntentForResult launch=Shadows.shadowOf(activity).getNextStartedActivityForResult();assertEquals(CameraActivity.class.getName(),launch.intent.getComponent().getClassName());assertEquals(103,launch.requestCode);assertTrue(launch.intent.getBooleanExtra("dual",false));
+        Bundle saved=new Bundle();activity.onSaveInstanceState(saved);assertFalse(saved.containsKey("first"));assertFalse(saved.containsKey("second"));
+        // Canceling a retake leaves an empty review; a second Back exits normally.
+        activity.onBackPressed();assertNull(Shadows.shadowOf(activity).getNextStartedActivityForResult());assertFalse(activity.isFinishing());assertFalse(org.robolectric.util.ReflectionHelpers.<Boolean>getField(modern,"enabled"));
+    }
+    @Test public void legacyBackRetakesOnePhotoAsOnePhoto()throws Exception{
+        File a=photo("back-single.jpg",Color.RED,240,320);Bundle state=new Bundle();state.putString("page","review");state.putString("first",a.getPath());
+        controller=Robolectric.buildActivity(MainActivity.class).create(state).start().resume().visible();controller.get().onBackPressed();
+        assertFalse(a.exists());ShadowActivity.IntentForResult launch=Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();assertEquals(102,launch.requestCode);assertFalse(launch.intent.getBooleanExtra("dual",true));
+    }
     private View find(View root,String text){if(root instanceof TextView&&text.contentEquals(((TextView)root).getText()))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=find(((ViewGroup)root).getChildAt(i),text);if(found!=null)return found;}return null;}
     private View described(View root,String text){if(text.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=described(((ViewGroup)root).getChildAt(i),text);if(found!=null)return found;}return null;}
     private void render(String name)throws Exception{

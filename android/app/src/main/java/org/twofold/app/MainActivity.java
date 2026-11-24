@@ -28,11 +28,13 @@ public final class MainActivity extends Activity {
     static volatile boolean visible;
     private LinearLayout shell,content,footer;private String page="home",draftCaption="",capturedAt="",corner="top_left";
     private File first,second;private int captureSlot=1,mainPhoto=1;
+    private ModernBack modernBack;
     private EditText caption;private ImageView draftPreview;private ProgressDialog progress;
     private final ExecutorService tasks=Executors.newSingleThreadExecutor();private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable updates=()->{if(!isDestroyed()&&!isFinishing()&&Vault.paired(this)){if("home".equals(page))home();else if("settings".equals(page))settings();else if("delivery".equals(page))delivery();}};
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(Build.VERSION.SDK_INT>=33)modernBack=new ModernBack(this,this::navigateBack);
         corner=Vault.prefs(this).getString("inset_corner","top_left");mainPhoto=Vault.prefs(this).getInt("main_photo",1);
         if(saved!=null){page=saved.getString("page","home");draftCaption=saved.getString("caption","");capturedAt=saved.getString("captured","");
             first=file(saved.getString("first"));second=file(saved.getString("second"));captureSlot=saved.getInt("captureSlot",1);mainPhoto=saved.getInt("main_photo",mainPhoto);corner=saved.getString("corner",corner);}
@@ -44,8 +46,32 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);stashCaption();out.putString("page",page);out.putString("caption",draftCaption);out.putString("captured",capturedAt);out.putInt("main_photo",mainPhoto);out.putString("corner",corner);out.putInt("captureSlot",captureSlot);if(first!=null)out.putString("first",first.getPath());if(second!=null)out.putString("second",second.getPath());}
     @Override protected void onResume(){super.onResume();visible=true;UiUpdates.listen(updates);if("review".equals(page)&&first!=null)review();else if("settings".equals(page)&&Vault.paired(this))settings();else if("delivery".equals(page)&&Vault.paired(this))delivery();if(Vault.paired(this)){PushDelivery.resume(this);Notify.onState(this,SyncEngine.state(this),SyncEngine.state(this),false);SyncJob.schedule(this);DirectService.start(this);if(System.currentTimeMillis()-Vault.prefs(this).getLong("last_sync",0)>120000)refresh(false);}}
     @Override protected void onPause(){visible=false;stashCaption();UiUpdates.clear();super.onPause();}
-    @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);if(progress!=null)progress.dismiss();tasks.shutdown();super.onDestroy();}
-    @Override public void onBackPressed(){if("home".equals(page)||!Vault.paired(this))super.onBackPressed();else{stashCaption();page="advanced".equals(page)||"delivery".equals(page)?"settings":"home";showPage();}}
+    @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);if(Build.VERSION.SDK_INT>=33&&modernBack!=null)modernBack.setEnabled(false);if(progress!=null)progress.dismiss();tasks.shutdown();super.onDestroy();}
+    @Override public void onBackPressed(){navigateBack();}
+    private void navigateBack(){
+        if("home".equals(page)||!Vault.paired(this)){super.onBackPressed();return;}
+        stashCaption();
+        if("review".equals(page)&&first!=null){
+            // Back is a retake of this unsent set. Outbox/sent photos are untouched.
+            boolean pair=second!=null;first.delete();if(second!=null)second.delete();
+            first=null;second=null;capturedAt="";page="review";review();
+            if(pair)capturePair();else capture(1);
+            return;
+        }
+        page="advanced".equals(page)||"delivery".equals(page)?"settings":"home";showPage();
+    }
+    @android.annotation.TargetApi(33) private static final class ModernBack {
+        private final android.window.OnBackInvokedDispatcher dispatcher;
+        private final android.window.OnBackInvokedCallback callback;
+        private boolean enabled;
+        ModernBack(Activity activity,Runnable action){dispatcher=activity.getOnBackInvokedDispatcher();callback=action::run;}
+        void setEnabled(boolean value){
+            if(value==enabled)return;
+            if(value)dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
+            else dispatcher.unregisterOnBackInvokedCallback(callback);
+            enabled=value;
+        }
+    }
     private void stashCaption(){if(caption!=null)draftCaption=caption.getText().toString();caption=null;}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
@@ -56,6 +82,7 @@ public final class MainActivity extends Activity {
     private ImageButton icon(LinearLayout parent,String kind,String description,Runnable action){ImageButton b=new ImageButton(this);b.setImageDrawable(new Icons(kind,INK));b.setContentDescription(description);b.setPadding(dp(13),dp(13),dp(13),dp(13));b.setBackground(shape(Color.TRANSPARENT,24));parent.addView(b,new LinearLayout.LayoutParams(dp(48),dp(48)));b.setOnClickListener(v->action.run());return b;}
     private Button button(LinearLayout parent,String label,boolean primary,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(16);b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setTextColor(primary?PAPER:INK);b.setBackground(shape(primary?ACCENT:SURFACE,28));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(54));p.topMargin=dp(8);parent.addView(b,p);b.setOnClickListener(v->action.run());return b;}
     private void base(String heading,boolean back){
+        if(Build.VERSION.SDK_INT>=33&&modernBack!=null)modernBack.setEnabled(back&&Vault.paired(this));
         caption=null;shell=vertical();shell.setBackgroundColor(PAPER);shell.setPadding(dp(20),dp(8),dp(20),dp(12));
         shell.setOnApplyWindowInsetsListener((v,insets)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());v.setPadding(dp(20),i.top+dp(8),dp(20),i.bottom+dp(12));}else v.setPadding(dp(20),insets.getSystemWindowInsetTop()+dp(8),dp(20),insets.getSystemWindowInsetBottom()+dp(12));return insets;});
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -152,7 +179,7 @@ public final class MainActivity extends Activity {
         Switch reveal=toggle("Share to reveal","For both of you. Post a moment to reveal theirs.",prefs!=null&&prefs.optBoolean("share_to_reveal",true),enabled->task("Updating your shared rule…",()->{JSONObject account=Vault.load(this);Api.json(Api.relay(account,"/v1/preferences"),"PUT",new JSONObject().put("share_to_reveal",enabled));SyncEngine.sync(this,false);return null;},r->settings()));
         reveal.setEnabled(state.optInt("protocol_version")>=2);
         row("Home screen widget","Their latest moment, a little closer.",()->{AppWidgetManager manager=getSystemService(AppWidgetManager.class);if(manager.isRequestPinAppWidgetSupported())manager.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else new AlertDialog.Builder(this).setMessage("Long-press your home screen, choose Widgets, then Twofold.").setPositiveButton("OK",null).show();});
-        row("Photo delivery","Direct, ntfy or periodic checks.",()->{page="delivery";delivery();});row("Connection & privacy","Photo metadata, archive status and account.",()->{page="advanced";advanced();});gap(content,18);content.addView(text("twofold · 0.1.0-alpha.4\nFree, open source, just for you two.",12,MUTED));
+        row("Photo delivery","Direct, ntfy or periodic checks.",()->{page="delivery";delivery();});row("Connection & privacy","Photo metadata, archive status and account.",()->{page="advanced";advanced();});gap(content,18);content.addView(text("twofold · 0.1.0-alpha.5\nFree, open source, just for you two.",12,MUTED));
     }
     private void delivery(){
         page="delivery";base("Photo delivery",true);RadioGroup group=new RadioGroup(this);RadioButton direct=new RadioButton(this),ntfy=new RadioButton(this),periodic=new RadioButton(this);direct.setId(View.generateViewId());ntfy.setId(View.generateViewId());periodic.setId(View.generateViewId());direct.setText("Direct · no extra app");ntfy.setText("ntfy · uses your ntfy app");periodic.setText("Periodic checks");group.addView(direct);group.addView(ntfy);group.addView(periodic);content.addView(group);
@@ -167,7 +194,7 @@ public final class MainActivity extends Activity {
     private void advanced(){
         page="advanced";base("Connection & privacy",true);JSONObject config;try{config=Vault.load(this);}catch(Exception e){onboarding();return;}if(config==null){onboarding();return;}
         content.addView(title("Your server",19));content.addView(text(config.optString("server"),14,MUTED));String archive=Vault.prefs(this).getString("archive_status","");if(!archive.isEmpty())content.addView(text(archive,14,MUTED));String failure=Vault.prefs(this).getString("sync_error","");if(!failure.isEmpty())content.addView(text(failure,14,MUTED));
-        section("Photo metadata");toggle("Preserve full metadata","Keep original time, GPS, camera and lens info.",Vault.prefs(this).getBoolean("preserve_metadata",true),enabled->Vault.prefs(this).edit().putBoolean("preserve_metadata",enabled).apply());content.addView(text("Camera GPS is optional and starts off. Enable Save location on the camera screen to geotag. Your partner and server can read the metadata you share. Turning preservation off strips GPS, XMP and MakerNote from new shares.",14,MUTED));
+        section("Photo metadata");toggle("Preserve full metadata","Keep original time, GPS, camera and lens info.",Vault.prefs(this).getBoolean("preserve_metadata",true),enabled->Vault.prefs(this).edit().putBoolean("preserve_metadata",enabled).apply());content.addView(text("Camera GPS is optional and starts off. Enable Save location on the camera screen to use GPS or your system’s network location. Your partner and server can read the metadata you share. Turning preservation off strips GPS, XMP and MakerNote from new shares.",14,MUTED));
         if(Build.VERSION.SDK_INT>=29)row("Saved-photo location permission","Read GPS already in selected photos.",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
         section("Private by design");content.addView(text("Photos travel over HTTPS. Your server and Immich store normal JPEGs and metadata. Your login is protected with Android Keystore. No ads, analytics, Google Play services or background location tracking.",14,MUTED));content.addView(text("Twofold keeps the latest set per person plus pending Immich uploads. Share-to-reveal applies inside Twofold; Immich and the server administrator can still access originals. Both partners can change the shared rule.",14,MUTED));
         row("Disconnect this phone","Photos already saved on your server stay there.",()->{if(SyncEngine.pending(this)>0){error("Finish sending your queued moments before disconnecting.");return;}new AlertDialog.Builder(this).setTitle("Disconnect this phone?").setMessage("You’ll need a fresh invitation to reconnect.").setNegativeButton("Keep paired",null).setPositiveButton("Disconnect",(d,w)->task("Disconnecting…",()->{Api.json(Api.relay(Vault.load(this),"/v1/device"),"DELETE",null);stopService(new Intent(this,DirectService.class));PushDelivery.disable(this);getSystemService(android.app.job.JobScheduler.class).cancelAll();Vault.clear(this);File[] files=getFilesDir().listFiles();if(files!=null)for(File f:files)SyncEngine.deleteTree(f);return null;},r->{PhotoWidget.updateAll(this);onboarding();})).show();});

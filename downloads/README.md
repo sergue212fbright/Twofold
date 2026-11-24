@@ -1,15 +1,16 @@
-# Alpha.4 downloads
+# Twofold downloads
 
-The APK is the original signed alpha.4 release (versionCode 3). Its signing
-certificate and build checks are documented in ../BUILD-INFO.txt. Install over
-the previous Twofold APK to retain pairing.
+Latest Android app: **0.1.0-alpha.5**, versionCode 4. Install over your existing
+Twofold app; the original signing certificate preserves pairing and ntfy setup.
+It fixes Back-to-retake, selfie preview mirroring, and best-effort GPS/network
+location. Missing location never blocks capture.
 
-The server update ZIP contains server/ plus setup/license files and the separate
-TrueNAS example. It does not replace compose.yaml or include data/API keys.
+The **alpha.4 Docker server remains compatible**. No server update is needed
+for this Android release. Keep your working Compose and Immich settings.
 
-The source ZIP includes the corresponding Android/server source, tests, build
-wrapper and public documentation. The two public ZIPs use generic deployment
-examples; their implementation files match the delivered alpha.4 source.
+The alpha.5 source ZIP contains the matching Android source, compatible alpha.4
+server, tests, build wrapper, licenses and current public documentation. Earlier
+alpha.4 downloads remain available. Build/validation details are in ../BUILD-INFO.txt.
 
-Verify downloads with `sha256sum -c SHA256SUMS`. Keep private signing keys outside
-this repository. No signing key or password is included in any download.
+Verify downloaded files with `sha256sum -c SHA256SUMS`. Private signing keys,
+passwords, API keys and photos are excluded from the repository and downloads.

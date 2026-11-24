@@ -51,9 +51,14 @@ public final class CameraActivity extends Activity {
     private boolean locationEnabled,locationListening;
     private int locationGeneration;
     private final LocationListener locationListener=new LocationListener(){
-        @Override public void onLocationChanged(Location location){if(resumed&&locationEnabled&&fresh(location)){latestLocation=new Location(location);stopLocation();showLocation();refreshLocationLater();}}
-        @Override public void onProviderEnabled(String provider){showLocation();}
-        @Override public void onProviderDisabled(String provider){latestLocation=null;stopLocation();showLocation();}
+        @Override public void onLocationChanged(Location location){
+            if(!resumed||!locationEnabled||!locationPermission()||!fresh(location))return;
+            latestLocation=preferredLocation(latestLocation,location);
+            if(goodEnoughLocation()){stopLocation();refreshLocationLater();}
+            showLocation();
+        }
+        @Override public void onProviderEnabled(String provider){updateLocation();}
+        @Override public void onProviderDisabled(String provider){updateLocation();}
         @Override public void onStatusChanged(String provider,int value,Bundle extras){}
     };
     private final class Lens {
@@ -100,7 +105,7 @@ public final class CameraActivity extends Activity {
         geotag.setOnCheckedChangeListener((v,checked)->{
             locationEnabled=checked;Vault.prefs(this).edit().putBoolean("camera_geotag",checked).apply();
             if(checked&&!locationPermission())new AlertDialog.Builder(this).setTitle("Add location to your photos?")
-                .setMessage("Twofold gets a satellite GPS fix only while this camera screen is open, then stops. Precise location permission is needed. Tags go into the JPEGs shared with your partner and saved in Immich.")
+                .setMessage("Twofold tries GPS and your system’s network location only while this camera screen is open. Approximate location also works. Your OS controls the network location service. Tags are shared with your partner and saved in Immich. Photos still work without a fix.")
                 .setPositiveButton("Allow location",(d,w)->requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOCATION_PERMISSION))
                 .setNegativeButton("Keep it off",(d,w)->geotag.setChecked(false)).setOnCancelListener(d->geotag.setChecked(false)).show();
             updateLocation();
@@ -128,7 +133,7 @@ public final class CameraActivity extends Activity {
             if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED){if(resumed)initialize();}
             else{status.setText("Camera access is needed to take photos. You can still select a saved JPEG in Twofold.");shutter.setEnabled(false);}
         }else if(code==LOCATION_PERMISSION){
-            if(!locationPermission()){geotag.setChecked(false);Toast.makeText(this,"Precise location is needed for satellite GPS tags. The camera still works without GPS.",Toast.LENGTH_LONG).show();}updateLocation();
+            if(!locationPermission()){geotag.setChecked(false);Toast.makeText(this,"Location permission was not granted. You can still take photos without location.",Toast.LENGTH_LONG).show();}updateLocation();
         }
     }
     private boolean active(int token){return resumed&&!isFinishing()&&token==generation;}
@@ -225,14 +230,17 @@ public final class CameraActivity extends Activity {
         if(l.view==null||l.previewSize==null)return;int w=l.view.getWidth(),h=l.view.getHeight();if(w==0||h==0)return;
         int sensor=Optional.ofNullable(l.properties.get(CameraCharacteristics.SENSOR_ORIENTATION)).orElse(90);
         int rotation=getWindowManager().getDefaultDisplay().getRotation()*90;
-        int relative=(sensor-rotation*(l.front?1:-1)+360)%360;
-        float pw=relative%180==0?l.previewSize.getWidth():l.previewSize.getHeight(),ph=relative%180==0?l.previewSize.getHeight():l.previewSize.getWidth();
-        // TextureView already compensates sensor orientation. Undo its stretching,
-        // compensate display rotation, then fit-center without cropping the preview.
-        float originalWidth=sensor%180==0?l.previewSize.getWidth():l.previewSize.getHeight();
-        float originalHeight=sensor%180==0?l.previewSize.getHeight():l.previewSize.getWidth();
+        l.view.setTransform(previewTransform(w,h,l.previewSize.getWidth(),l.previewSize.getHeight(),sensor,rotation,l.front));
+    }
+    static Matrix previewTransform(int w,int h,int width,int height,int sensor,int rotation,boolean front){
+        int relative=(sensor-rotation*(front?1:-1)+360)%360;
+        float pw=relative%180==0?width:height,ph=relative%180==0?height:width;
+        // TextureView applies Camera2's front-camera mirror and sensor orientation.
+        // A second negative X scale cancels that mirror. Only fit and rotate here.
+        float originalWidth=sensor%180==0?width:height,originalHeight=sensor%180==0?height:width;
         Matrix matrix=new Matrix();matrix.setScale(originalWidth/w,originalHeight/h,w/2f,h/2f);
-        matrix.postRotate(-rotation,w/2f,h/2f);float scale=Math.min(w/pw,h/ph);matrix.postScale(scale*(l.front?-1:1),scale,w/2f,h/2f);l.view.setTransform(matrix);
+        matrix.postRotate(-rotation,w/2f,h/2f);float scale=Math.min(w/pw,h/ph);
+        matrix.postScale(scale,scale,w/2f,h/2f);return matrix;
     }
     private void maybeOpen(int token,List<Lens> current){
         // TextureView availability belongs to the UI thread.
@@ -316,21 +324,16 @@ public final class CameraActivity extends Activity {
         if(concurrent)for(Lens l:lenses)if(!l.ready)return;
         ui.post(()->{if(active(token)){shutter.setEnabled(true);flip.setEnabled(true);}});
     }
-    private void take(){
-        if(locationEnabled&&!fresh(latestLocation)){
-            new AlertDialog.Builder(this).setTitle("Location is not ready")
-                .setMessage("Wait for a location fix to include GPS, or take this moment without location tags.")
-                .setNegativeButton("Keep waiting",null).setPositiveButton("Take without GPS",(d,w)->takeNow()).show();return;
-        }
-        takeNow();
-    }
+    private void take(){takeNow();}
     private void takeNow(){
-        shutter.setEnabled(false);flip.setEnabled(false);geotag.setEnabled(false);sequential.setVisibility(View.GONE);
+        // Location is best-effort. Never put a permission/fix dialog in the shutter path.
         final Location fix=locationEnabled&&locationPermission()&&fresh(latestLocation)?new Location(latestLocation):null;
         worker.post(()->{
             int token=generation;if(!active(token)||busy||lenses.isEmpty())return;
+            if(concurrent){for(Lens lens:lenses)if(!lens.ready)return;}else if(!lenses.get(0).ready)return;
             busy=true;group=UUID.randomUUID().toString();shotLocation=fix;shutterWall=System.currentTimeMillis();
-            ui.post(()->status.setText(dual?(concurrent?"Capturing both cameras…":"Capturing rear, then front…"):"Taking photo…"));
+            ui.post(()->{if(!active(token))return;shutter.setEnabled(false);flip.setEnabled(false);geotag.setEnabled(false);sequential.setVisibility(View.GONE);stopLocation();
+                status.setText(dual?(concurrent?"Capturing both cameras…":"Capturing rear, then front…"):"Taking photo…");});
             worker.postDelayed(()->{if(active(token)&&busy)fail(token,"Capture timed out. No partial pair was sent. Try again.");},20000);
             if(concurrent)for(Lens l:lenses)capture(l,token);else capture(lenses.get(0),token);
         });
@@ -376,31 +379,56 @@ public final class CameraActivity extends Activity {
             flip.setEnabled(false);sequential.setVisibility(dual&&!forceSequential?View.VISIBLE:View.GONE);
         });
     }
-    private boolean locationPermission(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
-    private static boolean fresh(Location fix){if(fix==null)return false;long age=SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos();return age>=0&&age<=120_000_000_000L;}
+    private boolean preciseLocationPermission(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+    private boolean locationPermission(){return preciseLocationPermission()||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+    static boolean fresh(Location fix){
+        if(fix==null||!Double.isFinite(fix.getLatitude())||!Double.isFinite(fix.getLongitude())||Math.abs(fix.getLatitude())>90||Math.abs(fix.getLongitude())>180)return false;
+        long age=SystemClock.elapsedRealtimeNanos()-fix.getElapsedRealtimeNanos();return age>=0&&age<=120_000_000_000L;
+    }
+    static Location preferredLocation(Location current,Location candidate){
+        if(!fresh(candidate))return fresh(current)?new Location(current):null;
+        if(!fresh(current))return new Location(candidate);
+        long newer=candidate.getElapsedRealtimeNanos()-current.getElapsedRealtimeNanos();
+        if(newer>30_000_000_000L)return new Location(candidate);
+        if(newer< -30_000_000_000L)return new Location(current);
+        boolean moreAccurate=candidate.hasAccuracy()&&(!current.hasAccuracy()||candidate.getAccuracy()<current.getAccuracy());
+        boolean sameAccuracy=candidate.hasAccuracy()==current.hasAccuracy()&&(!candidate.hasAccuracy()||candidate.getAccuracy()==current.getAccuracy());
+        return new Location(moreAccurate||(sameAccuracy&&newer>0)?candidate:current);
+    }
+    private boolean gpsAvailable(){
+        if(locations==null||!preciseLocationPermission())return false;
+        try{return locations.isProviderEnabled(LocationManager.GPS_PROVIDER);}catch(IllegalArgumentException|SecurityException e){return false;}
+    }
+    private boolean goodEnoughLocation(){return fresh(latestLocation)&&(!gpsAvailable()||latestLocation.hasAccuracy()&&latestLocation.getAccuracy()<=50);}
     @SuppressLint("MissingPermission") private void updateLocation(){
-        stopLocation();latestLocation=null;
-        if(!resumed||!locationEnabled||!locationPermission()){showLocation();return;}
-        for(String provider:new String[]{LocationManager.GPS_PROVIDER})try{
-            if(locations.isProviderEnabled(provider)){
-                Location known=locations.getLastKnownLocation(provider);if(fresh(known)){latestLocation=known;refreshLocationLater();continue;}
-                locations.requestLocationUpdates(provider,5000,0,locationListener,Looper.getMainLooper());locationListening=true;
-            }
+        stopLocation();
+        if(!resumed||!locationEnabled||!locationPermission()||locations==null){latestLocation=null;showLocation();return;}
+        List<String> enabled=new ArrayList<>();
+        for(String provider:new String[]{LocationManager.NETWORK_PROVIDER,LocationManager.GPS_PROVIDER})try{
+            if(LocationManager.GPS_PROVIDER.equals(provider)&&!preciseLocationPermission())continue;
+            if(locations.isProviderEnabled(provider))enabled.add(provider);
         }catch(IllegalArgumentException|SecurityException ignored){}
-        showLocation();int token=locationGeneration;
-        ui.postDelayed(()->{if(token==locationGeneration&&locationListening){stopLocation();showLocation();if(resumed&&locationEnabled&&!fresh(latestLocation))locationStatus.setText("No GPS fix. Toggle location to retry, or take without GPS.");}},45000);
+        if(!fresh(latestLocation)||!enabled.contains(latestLocation.getProvider()))latestLocation=null;
+        for(String provider:enabled)try{latestLocation=preferredLocation(latestLocation,locations.getLastKnownLocation(provider));}catch(IllegalArgumentException|SecurityException ignored){}
+        if(!goodEnoughLocation())for(String provider:enabled)try{
+            locations.requestLocationUpdates(provider,5000,0,locationListener,Looper.getMainLooper());locationListening=true;
+        }catch(IllegalArgumentException|SecurityException ignored){}
+        showLocation();
+        if(!locationListening){refreshLocationLater();return;}
+        int token=locationGeneration;
+        ui.postDelayed(()->{if(token==locationGeneration&&locationListening){stopLocation();showLocation();refreshLocationLater();}},45000);
     }
     private void refreshLocationLater(){
-        if(latestLocation==null)return;int token=locationGeneration;
+        if(!fresh(latestLocation))return;int token=locationGeneration;
         long age=(SystemClock.elapsedRealtimeNanos()-latestLocation.getElapsedRealtimeNanos())/1_000_000;
         ui.postDelayed(()->{if(token==locationGeneration&&resumed&&locationEnabled)updateLocation();},Math.max(1000,120001-age));
     }
-    private void stopLocation(){locationGeneration++;if(locationListening){try{locations.removeUpdates(locationListener);}catch(SecurityException ignored){}locationListening=false;}}
+    private void stopLocation(){locationGeneration++;if(locationListening){try{locations.removeUpdates(locationListener);}catch(IllegalArgumentException|SecurityException ignored){}locationListening=false;}}
     private void showLocation(){
-        if(!Vault.prefs(this).getBoolean("preserve_metadata",true)&&!locationEnabled)locationStatus.setText("Enable full metadata in Settings to add GPS.");
+        if(!Vault.prefs(this).getBoolean("preserve_metadata",true)&&!locationEnabled)locationStatus.setText("Enable full metadata in Settings to add location.");
         else if(!locationEnabled)locationStatus.setText("Location off");
-        else if(!locationPermission())locationStatus.setText("Allow precise location for GPS tags.");
-        else if(fresh(latestLocation))locationStatus.setText("GPS ready"+(latestLocation.hasAccuracy()?" · ±"+Math.round(latestLocation.getAccuracy())+" m":""));
-        else locationStatus.setText("Finding location…");
+        else if(!locationPermission())locationStatus.setText("Allow location to add photo tags. Photos still work without it.");
+        else if(fresh(latestLocation))locationStatus.setText((LocationManager.GPS_PROVIDER.equals(latestLocation.getProvider())?"GPS ready":"Network location ready")+(latestLocation.hasAccuracy()?" · ±"+Math.round(latestLocation.getAccuracy())+" m":""));
+        else locationStatus.setText(locationListening?"Finding network / GPS location…":"No location fix · photos still work");
     }
 }
