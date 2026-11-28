@@ -1,17 +1,18 @@
 # Twofold downloads
 
-Latest Android app: **0.1.0-alpha.6**, versionCode 5. Install over the existing
-Twofold app with the original signing certificate; do not uninstall.
+Latest Android app: **0.1.0-alpha.7**, versionCode 6. Install over the existing
+app using the original signing certificate. Keep your app data.
 
-This release verifies the saved credential before reporting pairing success,
-adds queue-preserving reconnect, allows local disconnect after remote 401, and
-adds safe pairing diagnostics. Alpha.5 camera/retake/location fixes are included.
-It improves recovery; the cause of a particular deployment's 401 still needs
-verification. See ../docs/PAIRING.md and ../BUILD-INFO.txt.
+Tap the inset photo on an unlocked partner card to swap it with the main photo.
+Tap again to switch back. Tap the main photo for the larger viewer; your own
+moment supports swapping there too. Every new view begins in the sender's layout.
+The widget, sent layout and Immich originals stay unchanged. First swap needs a
+network connection; later swaps in that view use memory. Prior fixes are included.
 
-The **alpha.4 Docker server remains compatible**. Keep your working Compose,
-Immich and ntfy setup. The alpha.6 source ZIP contains matching Android source,
-compatible server, tests, wrapper, licenses and docs. Earlier downloads remain.
+Your **alpha.4 Docker server remains compatible**. No server update, Compose
+change, migration, new invitation or Immich/ntfy reconfiguration is required.
+The source ZIP contains matching Android code, compatible server, tests, wrapper,
+licenses and docs. Older downloads are retained. See ../BUILD-INFO.txt for checks
+and physical-device acceptance limits. SHA256SUMS lists all published downloads.
 
-Verify downloaded files with `sha256sum -c SHA256SUMS`. Private signing keys,
-passwords, API keys and photos are excluded from the repository and downloads.
+Private keys, passwords, user photos and credentials are excluded.

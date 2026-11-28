@@ -1,64 +1,70 @@
-Twofold Android 0.1.0-alpha.6 — pairing recovery and diagnostics
-Build date: 2026-11-24
-Package: org.twofold.app; versionCode: 5; min API 26; compile/target API 35.
-Release APK: Twofold-0.1.0-alpha.6.apk
-APK size: 232704 bytes
-APK SHA256: bb7f6aaa65824a4c40d335c58bfe980ab50328863e147e83dbf63e3b33c71ec8
+Twofold Android 0.1.0-alpha.7 — temporary main/inset viewing swaps
+Build date: 2026-11-28
+Package: org.twofold.app; versionCode: 6; min API 26; compile/target API 35.
+Release APK: Twofold-0.1.0-alpha.7.apk
+APK size: 236800 bytes
+APK SHA256: 17e58d52f6a987a20e7be92fc38224404adcf6fffea9a7686cedbc6a78d4bbde
 Signing certificate SHA256:
 b093f453e2c3ef6b5d410a5faf913eb28226083002ab6668594fb6c758a646f9
-Original signing key/package retained. Install over the existing app, without
-uninstalling, to preserve pairing and ntfy settings.
+Original signing key/package retained. Install over the existing app without
+uninstalling. Existing pairing and ntfy settings remain in place.
 
 Changes:
-- Enrollment reads its staged credential back from the encrypted vault, verifies
-  /v1/me with it, then marks pairing successful. Verification failures remain
-  staged/unpaired and preserve the invitation/token for same-device retry.
-- Re-pair from a 401 dialog or Reconnect this phone in connection settings keeps
-  queued uploads, settings, drafts and ntfy registration. Queued photos cannot
-  switch server/account slot or be deleted by Disconnect.
-- With an empty outbox, explicit Disconnect clears the local pairing even after
-  a 401/network failure, and reports when remote revocation was unconfirmed.
-- Bounded auth-error parsing distinguishes recognized Twofold credential/invite
-  errors, share-to-reveal gating, and unrecognized server/proxy responses. Errors
-  show method/path and a SHA-256 prefix Pairing ID, never the bearer token or
-  arbitrary upstream response body. Requests identify Twofold in User-Agent.
-- All alpha.5 retake, selfie preview and foreground GPS/network location changes
-  are retained; see docs/releases/BUILD-INFO-alpha5.txt.
+- Unlocked partner cards support tapping the inset to enlarge it while the other
+  photo moves into the same corner. Tap again to swap back. Tapping the main
+  photo opens a larger viewer; the viewer for your own moment also supports it.
+- Every new view begins with the sender's main-photo and corner selection.
+  Swaps change local drawing only; no post, metadata, preference, cached-preview,
+  widget, sent layout or Immich-original update is performed.
+- On the first swap, both originals load from the existing authenticated HTTPS
+  media API. Subsequent swaps in that view use bounded, EXIF-oriented in-memory
+  bitmaps (longest edge 1600). Originals are not written to a new disk cache.
+- Closing/detaching releases images and shuts down the view's worker. A result
+  arriving after close is recycled. Load failures preserve the original preview
+  and allow retry. A pairing change during loading discards the result.
+- Locked and single-photo moments cannot invoke pair-original loading. The
+  existing server independently enforces the original-media reveal gate.
+- Legacy moments without image dimensions load when opened in the larger viewer
+  to discover the real inset. The viewer dialog retains FLAG_SECURE.
+- All prior pairing recovery, ntfy, camera retake/mirror and optional location
+  features remain. No runtime dependency, permission or server change is added.
 
 Validation completed for this build:
-- 32 Robolectric API 35 tests passed: 10 pairing/diagnostic regressions, 13 UI/
-  experience tests, and 9 camera regressions. They cover saved-credential
-  verification, staged retries, failed vault readback, queue retention/binding,
-  local disconnect after 401, short hash diagnostics, error classification and
-  the visible Re-pair action, plus existing image/widget/reminder/camera checks.
-  Isolated vault/HTTP shadows do not validate physical Android Keystore or the
-  deployment's Cloudflare routing and access rules.
-- The native host fixture ran the real Api.java/Tokens.java against ephemeral
-  HTTPS: authenticated JSON, original multipart bytes, random tokens, HTTPS-only
-  addresses, refusal to follow credential-bearing redirects, and auth failures.
-- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease,
-  and lint passed. Lint: 29 warnings, 0 errors; existing SDK/dependency,
-  orientation/battery, English-string guidance plus synchronous preference writes
-  where durable account state is required. Javac notes deprecated platform APIs
-  and missing annotation-scope metadata. No new runtime dependency/permission.
-- Signed APK v2/v3 signatures, original certificate, versionCode 5, non-debuggable
-  release, expected permissions and absence of fixture/FCM/GMS code verified.
-- Toolchain: Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, API 35/build-tools
-  35.0.0. Runtime/build dependencies remain pinned to alpha.4 versions. Host-only
-  org.json 20250517 is not bundled. Source/archive excludes caches and secrets.
-- Server source is unchanged from alpha.4/alpha.5. No server rebuild, migration,
-  new API key, Compose change or re-pairing of the other phone is required.
-  Prior server validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
+- 45 Robolectric API 35 tests passed: 9 viewer interaction/rendering tests,
+  3 original-loader tests, 14 UI/experience tests, 10 pairing tests and 9 camera
+  tests. All prior tests are retained. Pointer events target the actual inset in
+  all four corners and both sender main-photo choices, with large/small pixel
+  colors, main-photo opening, repeated swaps, JSON preservation and reopen reset.
+- Additional checks cover metadata orientation, JPEG bytes/EXIF decode, legacy
+  dimensions, locked/single moment exclusion, retry after failure, close during
+  load, separate original requests, second-photo gate failure, pairing change
+  during download, and the activity's secure larger viewer integration.
+- Framework tests use synthetic images and isolated photo/API/vault fixtures.
+  They do not establish real hardware camera behavior, Android Keystore behavior,
+  production Cloudflare routing or actual two-phone network delivery.
+- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease and
+  lint passed. Lint: 30 warnings, 0 errors. Warnings include existing SDK,
+  dependency, orientation/battery, synchronous preference and English-string
+  guidance. Javac notes deprecated APIs and missing annotation-scope metadata.
+- Signed APK v2/v3 signatures, original certificate, versionCode 6, non-debuggable
+  release, original 12 permissions and absence of fixture/FCM/GMS code verified.
+- Toolchain: Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, API 35 platform r2,
+  build-tools 35.0.0. Dependencies and Gradle wrapper remain pinned as before.
+- Server files are byte-for-byte unchanged. Existing alpha.4 Docker deployment,
+  Compose, database, Immich archive and ntfy configuration remain compatible.
+  Prior validation is in docs/releases/BUILD-INFO-alpha4/alpha5/alpha6.txt.
 
 Outstanding acceptance checks:
-- Physical-phone encrypted vault roundtrip, reconnect after revocation, queued
-  uploads across recovery, and disconnect while offline/rejected.
-- Deployment-specific 401 root cause remains unconfirmed. Compare the phone's
-  Pairing ID with active server hashes and inspect proxy/origin routing as needed.
-- Hardware camera behavior, GrapheneOS and stock Android, standby ntfy/direct
-  delivery, system location backend behavior, reboot and battery measurements.
-- Instrumentation APK builds; device assertions were not executed here.
+- Physical GrapheneOS and stock Android: inline and dialog inset swaps, different
+  source orientations/corners, offline first load, slow network/close, long-lived
+  viewing, large originals and a moment superseded or locked during loading.
+- Confirm sender layout, partner view, widget and Immich remain unchanged after
+  viewing. First swap needs network access; a pruned old post may return 404.
+- Existing hardware camera/location, ntfy/direct standby, reboot and battery
+  acceptance checks remain. Instrumentation APK builds but was not run on a device.
+- The previously reported intermittent HTTP 401 root cause remains unconfirmed;
+  existing recovery/diagnostics are retained, not presented as a new auth fix.
 
-Matching source ZIP contains Android alpha.6, compatible unchanged alpha.4 server,
-tests, build wrapper, license texts, setup and recovery docs. Private signing
-material, user photos, database, credentials and local SDK paths are excluded.
+Matching source ZIP contains Android alpha.7, the unchanged compatible server,
+tests, wrapper, license notices and docs. It excludes photos, credentials, live
+config/database, build caches, local SDK paths and private signing material.

@@ -29,7 +29,7 @@ public final class MainActivity extends Activity {
     private LinearLayout shell,content,footer;private String page="home",draftCaption="",capturedAt="",corner="top_left";
     private File first,second;private int captureSlot=1,mainPhoto=1;
     private ModernBack modernBack;
-    private EditText caption;private ImageView draftPreview;private ProgressDialog progress;
+    private EditText caption;private ImageView draftPreview;private ProgressDialog progress;private AlertDialog momentDialog;
     private final ExecutorService tasks=Executors.newSingleThreadExecutor();private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable updates=()->{if(!isDestroyed()&&!isFinishing()&&Vault.paired(this)){if("home".equals(page))home();else if("settings".equals(page))settings();else if("delivery".equals(page))delivery();}};
     @Override public void onCreate(Bundle saved){
@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);stashCaption();out.putString("page",page);out.putString("caption",draftCaption);out.putString("captured",capturedAt);out.putInt("main_photo",mainPhoto);out.putString("corner",corner);out.putInt("captureSlot",captureSlot);if(first!=null)out.putString("first",first.getPath());if(second!=null)out.putString("second",second.getPath());}
     @Override protected void onResume(){super.onResume();visible=true;UiUpdates.listen(updates);if("review".equals(page)&&first!=null)review();else if("settings".equals(page)&&Vault.paired(this))settings();else if("delivery".equals(page)&&Vault.paired(this))delivery();if(Vault.paired(this)){PushDelivery.resume(this);Notify.onState(this,SyncEngine.state(this),SyncEngine.state(this),false);SyncJob.schedule(this);DirectService.start(this);if(System.currentTimeMillis()-Vault.prefs(this).getLong("last_sync",0)>120000)refresh(false);}}
     @Override protected void onPause(){visible=false;stashCaption();UiUpdates.clear();super.onPause();}
-    @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);if(Build.VERSION.SDK_INT>=33&&modernBack!=null)modernBack.setEnabled(false);if(progress!=null)progress.dismiss();tasks.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);if(Build.VERSION.SDK_INT>=33&&modernBack!=null)modernBack.setEnabled(false);if(momentDialog!=null)momentDialog.dismiss();if(progress!=null)progress.dismiss();tasks.shutdown();super.onDestroy();}
     @Override public void onBackPressed(){navigateBack();}
     private void navigateBack(){
         if("home".equals(page)||!Vault.paired(this)){super.onBackPressed();return;}
@@ -137,12 +137,28 @@ public final class MainActivity extends Activity {
         LinearLayout identity=new LinearLayout(this);identity.setGravity(Gravity.CENTER_VERTICAL);String name=meta.optString("author_name","Your partner");TextView avatar=text(name.isEmpty()?"♡":name.substring(0,1).toUpperCase(Locale.ROOT),18,PAPER);avatar.setGravity(Gravity.CENTER);avatar.setTypeface(null,Typeface.BOLD);avatar.setBackground(shape(ACCENT,22));identity.addView(avatar,new LinearLayout.LayoutParams(dp(40),dp(40)));TextView label=title("  "+name,18);identity.addView(label,new LinearLayout.LayoutParams(0,-2,1));identity.addView(text(when(locked?row.optString("received_at"):meta.optString("captured_at")),12,MUTED));content.addView(identity);gap(content,10);
         int width=getResources().getDisplayMetrics().widthPixels-dp(40);int height=Math.max(260,Math.min(480,Math.round(width/getResources().getDisplayMetrics().density*4/3f)));
         FrameLayout frame=photoFrame(height);ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setContentDescription(locked?"Blurred partner moment. Share yours to reveal it.":"Photo from "+name);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
-        try{image.setImageBitmap(SyncEngine.picture(this,row,960));}catch(Exception ignored){}
+        try{
+            Bitmap preview=SyncEngine.picture(this,row,960);
+            if(locked)image.setImageBitmap(preview);
+            else{frame.removeView(image);MomentPhotoView moment=new MomentPhotoView(this,row,preview,()->MomentPhotoView.originals(this,row),this::error,()->showMoment(row,false));frame.addView(moment,new FrameLayout.LayoutParams(-1,-1));}
+        }catch(Exception ignored){if(!locked)image.setOnClickListener(v->showMoment(row,false));}
         if(locked){View shade=new View(this);shade.setBackgroundColor(0x55000000);frame.addView(shade,new FrameLayout.LayoutParams(-1,-1));LinearLayout center=vertical();center.setGravity(Gravity.CENTER);ImageView lock=new ImageView(this);lock.setImageDrawable(new Icons("lock",INK));center.addView(lock,new LinearLayout.LayoutParams(dp(44),dp(44)));gap(center,12);TextView title=title("A moment is waiting",23);title.setGravity(Gravity.CENTER);center.addView(title);TextView invitation=text("Share yours to see theirs.",15,INK);invitation.setGravity(Gravity.CENTER);center.addView(invitation);frame.addView(center,new FrameLayout.LayoutParams(-1,-1));}
         else if(!meta.optString("caption").isEmpty()){gap(content,8);content.addView(text(meta.optString("caption"),17,INK));}
     }
     private void ownRow(JSONObject row){LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(shape(SURFACE,16));ImageView thumb=new ImageView(this);thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);thumb.setBackground(shape(PAPER,10));thumb.setClipToOutline(true);try{thumb.setImageBitmap(SyncEngine.picture(this,row,160));}catch(Exception ignored){}card.addView(thumb,new LinearLayout.LayoutParams(dp(52),dp(64)));LinearLayout copy=vertical();copy.setPadding(dp(14),0,0,0);JSONObject round=SyncEngine.state(this).optJSONObject("round");boolean previous=round!=null&&!round.optString("id").equals(row.optString("round_id"));copy.addView(title(previous?"Your previous moment":"Your moment",16));copy.addView(text("Shared · tap to view",13,MUTED));card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));content.addView(card);card.setOnClickListener(v->showOwn(row));}
-    private void showOwn(JSONObject row){ImageView image=new ImageView(this);image.setAdjustViewBounds(true);try{image.setImageBitmap(SyncEngine.picture(this,row,960));new AlertDialog.Builder(this).setTitle("Your moment").setView(image).setPositiveButton("Done",null).show();}catch(Exception e){error("Your photo is still loading.");}}
+    private void showOwn(JSONObject row){showMoment(row,true);}
+    private void showMoment(JSONObject row,boolean own){
+        if(row.optBoolean("locked"))return;
+        try{
+            if(momentDialog!=null)momentDialog.dismiss();
+            Bitmap preview=SyncEngine.picture(this,row,960);
+            MomentPhotoView moment=new MomentPhotoView(this,row,preview,()->MomentPhotoView.originals(this,row),this::error,null);
+            LinearLayout view=vertical();view.addView(moment,new LinearLayout.LayoutParams(-1,Math.min(dp(600),Math.round(getResources().getDisplayMetrics().heightPixels*0.65f))));
+            if(row.optInt("photo_count")==2){TextView hint=text("Tap the small photo to swap",13,MUTED);hint.setGravity(Gravity.CENTER);view.addView(hint);}
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle(own?"Your moment":"Their moment").setView(view).setPositiveButton("Done",null).create();
+            momentDialog=dialog;dialog.setOnDismissListener(d->{moment.release();if(momentDialog==dialog)momentDialog=null;});dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();moment.prepare();
+        }catch(Exception e){error("Your photo is still loading.");}
+    }
     static String when(String time){try{return DateUtils.getRelativeTimeSpanString(Instant.parse(time).toEpochMilli(),System.currentTimeMillis(),60000).toString();}catch(Exception e){return "just now";}}
     private void openMoment(){stashCaption();if(first!=null&&first.isFile()){page="review";review();}else{page="review";review();capturePair();}}
     private void review(){
@@ -185,7 +201,7 @@ public final class MainActivity extends Activity {
         Switch reveal=toggle("Share to reveal","For both of you. Post a moment to reveal theirs.",prefs!=null&&prefs.optBoolean("share_to_reveal",true),enabled->task("Updating your shared rule…",()->{JSONObject account=Vault.load(this);Api.json(Api.relay(account,"/v1/preferences"),"PUT",new JSONObject().put("share_to_reveal",enabled));SyncEngine.sync(this,false);return null;},r->settings()));
         reveal.setEnabled(state.optInt("protocol_version")>=2);
         row("Home screen widget","Their latest moment, a little closer.",()->{AppWidgetManager manager=getSystemService(AppWidgetManager.class);if(manager.isRequestPinAppWidgetSupported())manager.requestPinAppWidget(new ComponentName(this,PhotoWidget.class),null,null);else new AlertDialog.Builder(this).setMessage("Long-press your home screen, choose Widgets, then Twofold.").setPositiveButton("OK",null).show();});
-        row("Photo delivery","Direct, ntfy or periodic checks.",()->{page="delivery";delivery();});row("Connection & privacy","Photo metadata, archive status and account.",()->{page="advanced";advanced();});gap(content,18);content.addView(text("twofold · 0.1.0-alpha.6\nFree, open source, just for you two.",12,MUTED));
+        row("Photo delivery","Direct, ntfy or periodic checks.",()->{page="delivery";delivery();});row("Connection & privacy","Photo metadata, archive status and account.",()->{page="advanced";advanced();});gap(content,18);content.addView(text("twofold · 0.1.0-alpha.7\nFree, open source, just for you two.",12,MUTED));
     }
     private void delivery(){
         page="delivery";base("Photo delivery",true);RadioGroup group=new RadioGroup(this);RadioButton direct=new RadioButton(this),ntfy=new RadioButton(this),periodic=new RadioButton(this);direct.setId(View.generateViewId());ntfy.setId(View.generateViewId());periodic.setId(View.generateViewId());direct.setText("Direct · no extra app");ntfy.setText("ntfy · uses your ntfy app");periodic.setText("Periodic checks");group.addView(direct);group.addView(ntfy);group.addView(periodic);content.addView(group);

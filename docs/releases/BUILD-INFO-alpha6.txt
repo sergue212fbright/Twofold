@@ -1,0 +1,64 @@
+Twofold Android 0.1.0-alpha.6 — pairing recovery and diagnostics
+Build date: 2026-11-24
+Package: org.twofold.app; versionCode: 5; min API 26; compile/target API 35.
+Release APK: Twofold-0.1.0-alpha.6.apk
+APK size: 232704 bytes
+APK SHA256: bb7f6aaa65824a4c40d335c58bfe980ab50328863e147e83dbf63e3b33c71ec8
+Signing certificate SHA256:
+b093f453e2c3ef6b5d410a5faf913eb28226083002ab6668594fb6c758a646f9
+Original signing key/package retained. Install over the existing app, without
+uninstalling, to preserve pairing and ntfy settings.
+
+Changes:
+- Enrollment reads its staged credential back from the encrypted vault, verifies
+  /v1/me with it, then marks pairing successful. Verification failures remain
+  staged/unpaired and preserve the invitation/token for same-device retry.
+- Re-pair from a 401 dialog or Reconnect this phone in connection settings keeps
+  queued uploads, settings, drafts and ntfy registration. Queued photos cannot
+  switch server/account slot or be deleted by Disconnect.
+- With an empty outbox, explicit Disconnect clears the local pairing even after
+  a 401/network failure, and reports when remote revocation was unconfirmed.
+- Bounded auth-error parsing distinguishes recognized Twofold credential/invite
+  errors, share-to-reveal gating, and unrecognized server/proxy responses. Errors
+  show method/path and a SHA-256 prefix Pairing ID, never the bearer token or
+  arbitrary upstream response body. Requests identify Twofold in User-Agent.
+- All alpha.5 retake, selfie preview and foreground GPS/network location changes
+  are retained; see docs/releases/BUILD-INFO-alpha5.txt.
+
+Validation completed for this build:
+- 32 Robolectric API 35 tests passed: 10 pairing/diagnostic regressions, 13 UI/
+  experience tests, and 9 camera regressions. They cover saved-credential
+  verification, staged retries, failed vault readback, queue retention/binding,
+  local disconnect after 401, short hash diagnostics, error classification and
+  the visible Re-pair action, plus existing image/widget/reminder/camera checks.
+  Isolated vault/HTTP shadows do not validate physical Android Keystore or the
+  deployment's Cloudflare routing and access rules.
+- The native host fixture ran the real Api.java/Tokens.java against ephemeral
+  HTTPS: authenticated JSON, original multipart bytes, random tokens, HTTPS-only
+  addresses, refusal to follow credential-bearing redirects, and auth failures.
+- testDebugUnitTest, assembleDebug, assembleDebugAndroidTest, assembleRelease,
+  and lint passed. Lint: 29 warnings, 0 errors; existing SDK/dependency,
+  orientation/battery, English-string guidance plus synchronous preference writes
+  where durable account state is required. Javac notes deprecated platform APIs
+  and missing annotation-scope metadata. No new runtime dependency/permission.
+- Signed APK v2/v3 signatures, original certificate, versionCode 5, non-debuggable
+  release, expected permissions and absence of fixture/FCM/GMS code verified.
+- Toolchain: Corretto JDK 17.0.21.1, Gradle 8.13, AGP 8.13.2, API 35/build-tools
+  35.0.0. Runtime/build dependencies remain pinned to alpha.4 versions. Host-only
+  org.json 20250517 is not bundled. Source/archive excludes caches and secrets.
+- Server source is unchanged from alpha.4/alpha.5. No server rebuild, migration,
+  new API key, Compose change or re-pairing of the other phone is required.
+  Prior server validation is retained in docs/releases/BUILD-INFO-alpha4.txt.
+
+Outstanding acceptance checks:
+- Physical-phone encrypted vault roundtrip, reconnect after revocation, queued
+  uploads across recovery, and disconnect while offline/rejected.
+- Deployment-specific 401 root cause remains unconfirmed. Compare the phone's
+  Pairing ID with active server hashes and inspect proxy/origin routing as needed.
+- Hardware camera behavior, GrapheneOS and stock Android, standby ntfy/direct
+  delivery, system location backend behavior, reboot and battery measurements.
+- Instrumentation APK builds; device assertions were not executed here.
+
+Matching source ZIP contains Android alpha.6, compatible unchanged alpha.4 server,
+tests, build wrapper, license texts, setup and recovery docs. Private signing
+material, user photos, database, credentials and local SDK paths are excluded.

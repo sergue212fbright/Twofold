@@ -44,6 +44,23 @@ public final class ImageTools {
         Bitmap bitmap=BitmapFactory.decodeFile(file.getPath(),opts);
         if (bitmap == null) throw new IOException("Could not read photo.");
         int orientation = new ExifInterface(file).getAttributeInt(ExifInterface.TAG_ORIENTATION,1);
+        return orientAndScale(bitmap,orientation,max);
+    }
+    /** Decode originals for a temporary viewer without writing a photo to disk. */
+    static Bitmap scaled(byte[] bytes,int max)throws Exception{
+        BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(opts.outWidth<1||opts.outHeight<1||(long)opts.outWidth*opts.outHeight>60_000_000)throw new IOException("Could not read photo.");
+        opts.inSampleSize=1;
+        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>max*2)opts.inSampleSize*=2;
+        opts.inJustDecodeBounds=false;Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(bitmap==null)throw new IOException("Could not read photo.");
+        try{
+            int orientation=new ExifInterface(new ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION,1);
+            return orientAndScale(bitmap,orientation,max);
+        }catch(Exception e){bitmap.recycle();throw e;}
+    }
+    private static Bitmap orientAndScale(Bitmap bitmap,int orientation,int max){
         Matrix m = new Matrix();
         switch (orientation) {
             case 2: m.setScale(-1,1); break;

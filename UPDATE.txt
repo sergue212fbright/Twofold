@@ -1,26 +1,24 @@
-Twofold Android 0.1.0-alpha.6 — pairing recovery and diagnostics
+Twofold Android 0.1.0-alpha.7 — tap the inset to swap while viewing
 
-Install Twofold-0.1.0-alpha.6.apk over the existing app; do not uninstall.
-The original signing key and package are retained. versionCode is 5.
+Install Twofold-0.1.0-alpha.7.apk over the existing app; do not uninstall.
+Original package/signing key retained; versionCode is 6.
 
-- Pairing verifies the credential read back from the phone's encrypted vault
-  against /v1/me before reporting success. Failed verification retains a staged
-  invitation/token so a same-device retry can finish without a new invitation.
-- A 401 dialog offers Re-pair; Settings > Connection & privacy has Reconnect this
-  phone. Both keep queued uploads, current drafts, settings and ntfy registration.
-  Generate a fresh invitation for the same slot to recover an old pairing.
-- Queued photos cannot be sent under a different server or account slot during
-  recovery. Disconnect offers Reconnect while photos are waiting to upload.
-- With no queued uploads, Disconnect removes the local pairing even if the server
-  returns 401 or is unreachable. It reports when remote revocation was unconfirmed.
-- HTTP 401/403 errors identify the request and distinguish recognized Twofold
-  errors from unrecognized server/proxy responses. Arbitrary upstream bodies are
-  not displayed. A Pairing ID is a 12-character SHA-256 prefix, not the login token.
-- Alpha.5's Back-to-retake, single selfie-preview mirror and best-effort foreground
-  GPS/network location behavior are retained.
+- Tap the small photo on an unlocked partner card to enlarge it and move the
+  other photo into the same corner. Tap again to swap back.
+- Tap the large photo to open the larger viewer. Your own moment's viewer also
+  supports swapping. Each view starts in the sender's saved layout.
+- Viewing never edits the post, caption, saved main/corner, cached preview,
+  home-screen widget or Immich originals. Single photos keep normal behavior.
+- Full photos load via authenticated HTTPS on the first swap, then swap from
+  bounded in-memory images. No full-original disk cache or background downloads
+  are added. Closing the view releases its images; failures keep the preview
+  and allow retry. Old moments lacking dimensions load when opened in the viewer.
+- Locked partner moments remain blurred and cannot request originals. The
+  existing server independently enforces the share-to-reveal gate.
+- Pairing/ntfy, gesture retake, selfie preview and GPS/network fixes are retained.
 
-Your alpha.4 Docker server, working Compose and Immich setup remain compatible.
-No Docker rebuild, database reset, new API key or girlfriend re-pairing is needed.
-The app adds no runtime dependency or permission. This update repairs recovery
-and improves diagnosis; it does not establish why your deployment rejected a login.
-See docs/PAIRING.md for safe troubleshooting and BUILD-INFO.txt for validation.
+No Docker rebuild, migration, Compose change, Immich configuration or re-pairing
+is required. This app update remains compatible with the alpha.4 server.
+A live network connection is needed for the first swap in each view. If an old
+moment was pruned after a newer post arrived, reopen the latest moment.
+See BUILD-INFO.txt for validation and device acceptance limits.

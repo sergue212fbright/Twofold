@@ -136,6 +136,18 @@ public class ExperienceTest {
         assertFalse(a.exists());ShadowActivity.IntentForResult launch=Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();assertEquals(102,launch.requestCode);assertFalse(launch.intent.getBooleanExtra("dual",true));
     }
     private View find(View root,String text){if(root instanceof TextView&&text.contentEquals(((TextView)root).getText()))return root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){View found=find(((ViewGroup)root).getChildAt(i),text);if(found!=null)return found;}return null;}
+    private MomentPhotoView moment(View root){if(root instanceof MomentPhotoView)return (MomentPhotoView)root;if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++){MomentPhotoView found=moment(((ViewGroup)root).getChildAt(i));if(found!=null)return found;}return null;}
+    @Test public void partnerFeedOpensPrivateViewerInTheSendersLayout()throws Exception{
+        JSONObject row=row(UUID.randomUUID().toString(),false);JSONObject meta=row.getJSONObject("metadata");
+        meta.put("layout",new JSONObject().put("main_photo",2).put("inset_corner","bottom_right"));
+        meta.put("images",new org.json.JSONArray().put(new JSONObject().put("part","photo1").put("metadata",new JSONObject().put("width",600).put("height",800)))
+            .put(new JSONObject().put("part","photo2").put("metadata",new JSONObject().put("width",800).put("height",600))));
+        cache(row,Color.RED);Vault.prefs(context).edit().putString("state",new JSONObject().put("partner",row).toString()).commit();
+        controller=Robolectric.buildActivity(MainActivity.class).setup();MomentPhotoView feed=moment(controller.get().getWindow().getDecorView());assertNotNull(feed);assertEquals(2,feed.mainPhoto());
+        feed.getChildAt(0).performClick();AlertDialog dialog=(AlertDialog)ShadowAlertDialog.getLatestDialog();assertNotNull(dialog);assertTrue(dialog.isShowing());
+        assertNotEquals(0,dialog.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
+        assertEquals(2,moment(dialog.getWindow().getDecorView()).mainPhoto());assertNotNull(find(dialog.getWindow().getDecorView(),"Tap the small photo to swap"));dialog.dismiss();
+    }
     @Test public void rejectedLoginOffersRepairAndSafeDiagnostic()throws Exception{
         controller=Robolectric.buildActivity(MainActivity.class).setup();
         org.robolectric.util.ReflectionHelpers.callInstanceMethod(controller.get(),"error",org.robolectric.util.ReflectionHelpers.ClassParameter.from(Exception.class,new Api.Failure(401,"Twofold rejected this phone’s credential (HTTP 401).")));

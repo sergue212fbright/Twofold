@@ -27,7 +27,7 @@ public final class Api {
         c.setRequestProperty("Cache-Control", "no-store");
         c.setConnectTimeout(20000); c.setReadTimeout(45000);
         c.setRequestProperty("Accept", "application/json");
-        c.setRequestProperty("User-Agent", "Twofold/0.1.0-alpha.6 (Android)");
+        c.setRequestProperty("User-Agent", "Twofold/0.1.0-alpha.7 (Android)");
         if (credential != null && !credential.isEmpty()) c.setRequestProperty(authHeader, credential);
         return c;
     }

@@ -184,3 +184,17 @@ The optional ntfy app has its own battery, permission and server settings. If yo
 use a third-party ntfy service, its privacy policy and network visibility apply.
 Self-hosting ntfy preserves your existing infrastructure. Leaving TWOFOLD_NTFY_URL
 empty prevents the Twofold publisher from making outgoing ntfy requests.
+
+
+## Temporary photo viewing
+
+The swap viewer requests both originals directly from your Twofold server over
+its existing authenticated HTTPS API. It runs only when you tap the inset; old
+moments lacking dimension metadata load when opened in the larger viewer. These
+requests contain no location-provider or analytics traffic. The decoded images
+are bounded to 1600 pixels on the longest edge and kept in memory for the view;
+they are released on close/detach. Raw originals are not written to a new disk
+cache. Swapping changes only the current display. The saved layout, widget,
+EXIF and Immich archive remain unchanged. Both client and server block original
+requests for a locked partner moment; already downloaded content cannot be
+remotely recalled. Existing screenshots remain blocked on the larger dialog.

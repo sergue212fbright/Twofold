@@ -43,7 +43,7 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease lint
 ```
 
-Thirty-two Robolectric API 35 Android framework tests run production View, bitmap,
+Forty-five Robolectric API 35 Android framework tests run production View, bitmap,
 EXIF, queue, notification and RemoteViews code with native graphics. They check
 all inset corners/main selection, pixel colors/aspect, unchanged originals,
 layout persistence, separate locked caches, reminders/opt-out/queue suppression,
@@ -171,3 +171,24 @@ Queue a synthetic moment offline first and verify it survives reconnect and only
 uploads to its original slot/server. Test both reachable and unreachable remote
 disconnect with an empty outbox. Compare the Pairing ID with the read-only query
 in PAIRING.md. Do not revoke a partner's working slot for a test.
+
+
+## Alpha.7 viewing swaps
+
+Viewer tests dispatch actual pointer taps at the inset for all four corners and
+both sender-selected main photos. They check center pixel colors/aspect, repeated
+swaps without extra loads, unchanged sender JSON, a fresh view's default layout,
+large-photo opening, legacy dimension discovery, single/locked moments, failure
+and retry, closing during load, EXIF dimension rotation and byte preservation.
+Original-loader fixtures also check distinct photos, a second-photo gate failure
+and a pairing change during download. An activity integration check opens the partner viewer with the chosen layout
+and secure dialog flag. Test-only photo sources and immediate executors avoid
+network access; no fixture credentials or trust overrides enter the release APK.
+
+On both physical phones, tap an unlocked partner inset twice, open its larger
+viewer and repeat, then close/reopen and confirm the sender's default layout.
+Test your own moment, all corners, both main-photo choices, single photos,
+portrait/landscape originals, locked moments, offline first swap, closing during
+load and a photo superseded during viewing. Confirm the widget, sent layout and
+Immich originals do not change. The first swap needs the server; later swaps in
+the same view use memory. No server update or new pairing is needed.
